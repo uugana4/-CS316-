@@ -1,4 +1,4 @@
-import { calcStepCredits } from '../../src/credits/steps';
+import { calcStepCredits, checkStepSession } from '../../src/credits/steps';
 
 const fresh = { stepCredits: 0, lessonsCredited: 0, totalCredits: 0 };
 
@@ -35,5 +35,32 @@ describe('calcStepCredits — нийт өдрийн хязгаар (50)', () => 
 describe('calcStepCredits — буруу оролт', () => {
   it.each([-1, 1.5, NaN])('%p алхам → алдаа', (bad) => {
     expect(() => calcStepCredits(bad, fresh)).toThrow('Алхмын тоо сөрөг бус бүхэл тоо байх ёстой');
+  });
+});
+const MIN = 60_000;
+
+describe('checkStepSession — хурдны шалгалт (луйврын эсрэг)', () => {
+  it('10 минутад 2000 алхам → зөвшөөрнө', () => {
+    expect(checkStepSession(2000, 10 * MIN)).toEqual({ ok: true });
+  });
+
+  it('яг минутад 200 алхам → зөвшөөрнө (хил)', () => {
+    expect(checkStepSession(200, 1 * MIN)).toEqual({ ok: true });
+  });
+
+  it('минутад 201 алхам → TOO_FAST', () => {
+    expect(checkStepSession(201, 1 * MIN)).toEqual({ ok: false, reason: 'TOO_FAST' });
+  });
+
+  it('нэг сесст 30 001 алхам → TOO_MANY_STEPS', () => {
+    expect(checkStepSession(30_001, 300 * MIN)).toEqual({ ok: false, reason: 'TOO_MANY_STEPS' });
+  });
+
+  it('хугацаа 0 боловч алхамтай → TOO_FAST (0-д хуваахгүй)', () => {
+    expect(checkStepSession(10, 0)).toEqual({ ok: false, reason: 'TOO_FAST' });
+  });
+
+  it('хугацаа 0, алхам 0 → зөвшөөрнө', () => {
+    expect(checkStepSession(0, 0)).toEqual({ ok: true });
   });
 });
