@@ -9,3 +9,4 @@ CS316 Програм хангамж хөгжүүлэлтийн процесс ·
 | 1 | Хөгжүүлэлтийн орчин бүрдүүлэх ба Git ашиглах | [lab1](lab1/README.md) |
 | 2 | Хэрэглэгчийн хэрэгцээг ойлгох ба User Story бичих | [lab2](lab2/README.md) |
 | 3 | User Story-г үнэлэх ба эхний Sprint төлөвлөх | [lab3](lab3/README.md) |
+| 4 | Definition of Done ба нэгжийн тестлэл (TDD) | [lab4](lab4/README.md) |
