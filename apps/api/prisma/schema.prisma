@@ -1,0 +1,250 @@
+// Урам — өгөгдлийн сангийн схем (дизайн баримтын 3-р хэсэг, 14 хүснэгт)
+// Prisma 7. Хүснэгт, баганын нэр snake_case (@map), кодонд camelCase.
+
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  USER
+  CLUB
+  STORE
+  ADMIN
+}
+
+enum ApprovalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+enum StepSessionStatus {
+  ACTIVE
+  COMPLETED
+  REJECTED
+}
+
+enum RegistrationStatus {
+  REGISTERED
+  CHECKED_IN
+  PENDING_REVIEW
+}
+
+enum RedemptionStatus {
+  PENDING
+  CONFIRMED
+  EXPIRED
+}
+
+enum FraudFlagStatus {
+  OPEN
+  DISMISSED
+  CONFIRMED
+}
+
+// Кредитийн гүйлгээний эх сурвалж. source_type + source_id хос нь давтагдахгүй,
+// тиймээс нэг үйлдлээс хоёр удаа кредит олгох боломжгүй.
+enum CreditSource {
+  STEP_SESSION
+  LESSON_ATTEMPT
+  EVENT_REGISTRATION
+  REDEMPTION
+  REDEMPTION_REFUND
+  REVERSAL
+}
+
+model User {
+  id                 Int                 @id @default(autoincrement())
+  email              String              @unique
+  passwordHash       String              @map("password_hash")
+  displayName        String              @map("display_name")
+  role               Role                @default(USER)
+  createdAt          DateTime            @default(now()) @map("created_at")
+  club               Club?
+  store              Store?
+  stepSessions       StepSession[]
+  lessonAttempts     LessonAttempt[]
+  eventRegistrations EventRegistration[]
+  redemptions        Redemption[]
+  creditTransactions CreditTransaction[]
+  fraudFlags         FraudFlag[]
+
+  @@map("users")
+}
+
+model Club {
+  id      Int            @id @default(autoincrement())
+  ownerId Int            @unique @map("owner_id")
+  owner   User           @relation(fields: [ownerId], references: [id])
+  name    String
+  status  ApprovalStatus @default(PENDING)
+  events  Event[]
+
+  @@map("clubs")
+}
+
+model Store {
+  id      Int            @id @default(autoincrement())
+  ownerId Int            @unique @map("owner_id")
+  owner   User           @relation(fields: [ownerId], references: [id])
+  name    String
+  address String
+  status  ApprovalStatus @default(PENDING)
+  offers  Offer[]
+
+  @@map("stores")
+}
+
+model StepSession {
+  id             Int               @id @default(autoincrement())
+  userId         Int               @map("user_id")
+  user           User              @relation(fields: [userId], references: [id])
+  startedAt      DateTime          @default(now()) @map("started_at")
+  endedAt        DateTime?         @map("ended_at")
+  steps          Int               @default(0)
+  creditsAwarded Int               @default(0) @map("credits_awarded")
+  status         StepSessionStatus @default(ACTIVE)
+
+  @@index([userId, startedAt])
+  @@map("step_sessions")
+}
+
+model Lesson {
+  id           Int             @id @default(autoincrement())
+  title        String
+  body         String
+  creditReward Int             @default(5) @map("credit_reward")
+  published    Boolean         @default(false)
+  questions    QuizQuestion[]
+  attempts     LessonAttempt[]
+
+  @@map("lessons")
+}
+
+model QuizQuestion {
+  id           Int    @id @default(autoincrement())
+  lessonId     Int    @map("lesson_id")
+  lesson       Lesson @relation(fields: [lessonId], references: [id], onDelete: Cascade)
+  question     String
+  options      Json
+  correctIndex Int    @map("correct_index")
+
+  @@map("quiz_questions")
+}
+
+model LessonAttempt {
+  id           Int      @id @default(autoincrement())
+  userId       Int      @map("user_id")
+  user         User     @relation(fields: [userId], references: [id])
+  lessonId     Int      @map("lesson_id")
+  lesson       Lesson   @relation(fields: [lessonId], references: [id])
+  scorePercent Int      @map("score_percent")
+  passed       Boolean
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  @@index([userId, lessonId])
+  @@map("lesson_attempts")
+}
+
+model Event {
+  id            Int                 @id @default(autoincrement())
+  clubId        Int                 @map("club_id")
+  club          Club                @relation(fields: [clubId], references: [id])
+  title         String
+  startsAt      DateTime            @map("starts_at")
+  endsAt        DateTime            @map("ends_at")
+  lat           Float
+  lng           Float
+  capacity      Int?
+  creditReward  Int                 @map("credit_reward")
+  qrSecret      String              @map("qr_secret")
+  registrations EventRegistration[]
+
+  @@map("events")
+}
+
+model EventRegistration {
+  id          Int                @id @default(autoincrement())
+  eventId     Int                @map("event_id")
+  event       Event              @relation(fields: [eventId], references: [id])
+  userId      Int                @map("user_id")
+  user        User               @relation(fields: [userId], references: [id])
+  status      RegistrationStatus @default(REGISTERED)
+  checkedInAt DateTime?          @map("checked_in_at")
+
+  @@unique([eventId, userId])
+  @@map("event_registrations")
+}
+
+model Offer {
+  id           Int          @id @default(autoincrement())
+  storeId      Int          @map("store_id")
+  store        Store        @relation(fields: [storeId], references: [id])
+  title        String
+  creditCost   Int          @map("credit_cost")
+  quantityLeft Int          @map("quantity_left")
+  validUntil   DateTime     @map("valid_until")
+  active       Boolean      @default(true)
+  redemptions  Redemption[]
+
+  @@map("offers")
+}
+
+model Redemption {
+  id          Int              @id @default(autoincrement())
+  offerId     Int              @map("offer_id")
+  offer       Offer            @relation(fields: [offerId], references: [id])
+  userId      Int              @map("user_id")
+  user        User             @relation(fields: [userId], references: [id])
+  code        String
+  status      RedemptionStatus @default(PENDING)
+  createdAt   DateTime         @default(now()) @map("created_at")
+  expiresAt   DateTime         @map("expires_at")
+  confirmedAt DateTime?        @map("confirmed_at")
+
+  @@index([code, status])
+  @@map("redemptions")
+}
+
+// Кредитийн данс: зөвхөн мөр нэмнэ, засахгүй, устгахгүй. Үлдэгдэл = amount-ийн нийлбэр.
+model CreditTransaction {
+  id         Int          @id @default(autoincrement())
+  userId     Int          @map("user_id")
+  user       User         @relation(fields: [userId], references: [id])
+  amount     Int
+  sourceType CreditSource @map("source_type")
+  sourceId   Int          @map("source_id")
+  note       String?
+  createdAt  DateTime     @default(now()) @map("created_at")
+
+  @@unique([sourceType, sourceId])
+  @@index([userId, createdAt])
+  @@map("credit_transactions")
+}
+
+model FraudFlag {
+  id         Int             @id @default(autoincrement())
+  userId     Int             @map("user_id")
+  user       User            @relation(fields: [userId], references: [id])
+  reason     String
+  sourceType CreditSource    @map("source_type")
+  sourceId   Int             @map("source_id")
+  status     FraudFlagStatus @default(OPEN)
+  createdAt  DateTime        @default(now()) @map("created_at")
+
+  @@map("fraud_flags")
+}
+
+// Эдийн засгийн тохиргоо (өдрийн хязгаар гэх мэт). Кодыг өөрчлөхгүйгээр тохируулна.
+model EconomySetting {
+  key   String @id
+  value Int
+
+  @@map("economy_settings")
+}
