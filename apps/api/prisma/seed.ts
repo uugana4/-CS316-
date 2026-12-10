@@ -1,6 +1,7 @@
 // Туршилтын өгөгдөл. Зөвхөн *_dev, *_test өгөгдлийн санд ажиллана.
 // Ажиллуулах: npx prisma db seed
-import { randomBytes, scryptSync } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
+import { hashPassword } from '../src/auth/password';
 import { createPrisma } from '../src/db';
 
 const url = process.env.DATABASE_URL ?? '';
@@ -9,12 +10,6 @@ if (!/_(dev|test)(\?|$)/.test(url)) {
 }
 
 const prisma = createPrisma(url);
-
-// Хөгжүүлэлтэд зориулсан нууц үгийн hash (scrypt). Бүх туршилтын бүртгэлийн нууц үг: Uram1234!
-function devHash(password: string): string {
-  const salt = randomBytes(16).toString('hex');
-  return `scrypt$${salt}$${scryptSync(password, salt, 32).toString('hex')}`;
-}
 
 // Дизайн баримтын кредитийн дүрмүүд
 const ECONOMY: Record<string, number> = {
@@ -45,7 +40,7 @@ async function main() {
     data: Object.entries(ECONOMY).map(([key, value]) => ({ key, value })),
   });
 
-  const pw = devHash('Uram1234!');
+  const pw = hashPassword('Uram1234!');
   await prisma.user.create({ data: { email: 'admin@uram.mn', passwordHash: pw, displayName: 'Админ', role: 'ADMIN' } });
   await prisma.user.create({ data: { email: 'bat@uram.mn', passwordHash: pw, displayName: 'Бат', role: 'USER' } });
 
