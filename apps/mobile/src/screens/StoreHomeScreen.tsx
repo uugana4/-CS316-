@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { User } from '../api/auth';
 import { createOffer, getStoreOffers, StoreOffer } from '../api/offers';
@@ -22,16 +22,20 @@ export function StoreHomeScreen({ user, apiUrl, token, onLogout, onUnauthorized 
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ text: string; ok: boolean } | null>(null);
 
-  const load = useCallback(async () => {
-    const r = await getStoreOffers(apiUrl, token);
-    if (r.ok) setOffers(r.data);
-    else if (r.unauthorized) onUnauthorized();
-    else setMessage({ text: r.message, ok: false });
-  }, [apiUrl, token, onUnauthorized]);
+  const [reload, setReload] = useState(0); // нийтэлсний дараа жагсаалтыг дахин татах
 
   useEffect(() => {
-    load();
-  }, [load]);
+    let alive = true; // дэлгэц хаагдсаны дараа ирсэн хариугаар state өөрчлөхгүй
+    getStoreOffers(apiUrl, token).then((r) => {
+      if (!alive) return;
+      if (r.ok) setOffers(r.data);
+      else if (r.unauthorized) onUnauthorized();
+      else setMessage({ text: r.message, ok: false });
+    });
+    return () => {
+      alive = false;
+    };
+  }, [apiUrl, token, onUnauthorized, reload]);
 
   async function submit() {
     setBusy(true);
@@ -44,7 +48,7 @@ export function StoreHomeScreen({ user, apiUrl, token, onLogout, onUnauthorized 
     }
     setMessage({ text: `«${r.data.title}» нийтлэгдлээ`, ok: true });
     setForm(EMPTY);
-    load();
+    setReload((n) => n + 1);
   }
 
   const field = (key: keyof OfferForm, label: string, numeric = false) => (
