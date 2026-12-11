@@ -93,7 +93,7 @@ npm run dev                            # Mac-ийн IP-г .env-д бичээд E
 
 1. Самбараас story сонгож **In Progress** болгоно.
 2. `git checkout -b feature/us-XX-...` — бүх ажил салбар дээр.
-3. TDD: тест эхэлж (улаан) → код (ногоон) → рефактор.
+3. TDD: тест эхэлж (улаан) → код (ногоон) → рефактор; `npm run lint`, `npm run format:check`, `npm run typecheck` алдаагүй.
 4. `gh pr create` — тайлбарт `Closes #XX`.
 5. Code review → засвар → бүх тест ногоон → `gh pr merge --squash`.
 
