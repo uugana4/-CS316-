@@ -18,6 +18,7 @@ describe('нэвтрэх түүхийн харагдах байдал', () => {
     expect(outcomeLabel('SUCCESS')).toBe('✓ Амжилттай');
     expect(outcomeLabel('WRONG_PASSWORD')).toBe('✗ Буруу нууц үг');
     expect(outcomeLabel('NOT_APPROVED')).toBe('✗ Зөвшөөрөгдөөгүй');
+    expect(outcomeLabel('RATE_LIMITED')).toBe('⛔ Түр хаагдсан (олон буруу оролдлого)');
     expect(outcomeLabel('SOMETHING_NEW')).toBe('SOMETHING_NEW');
   });
 

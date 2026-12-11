@@ -11,6 +11,8 @@ describe('economyFromRows — economy_settings мөрүүдийг Economy бол
       { key: 'LESSON_DAILY_MAX', value: 2 },
       { key: 'QUIZ_PASS_PERCENT', value: 60 },
       { key: 'DAILY_TOTAL_MAX_CREDITS', value: 40 },
+      { key: 'LOGIN_MAX_FAILURES', value: 3 },
+      { key: 'LOGIN_LOCK_MINUTES', value: 30 },
     ];
     expect(economyFromRows(rows)).toEqual({
       stepsPerCredit: 500,
@@ -21,6 +23,8 @@ describe('economyFromRows — economy_settings мөрүүдийг Economy бол
       lessonDailyMax: 2,
       quizPassPercent: 60,
       dailyTotalMaxCredits: 40,
+      loginMaxFailures: 3,
+      loginLockMinutes: 30,
     });
   });
 
