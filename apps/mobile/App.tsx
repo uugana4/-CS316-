@@ -6,17 +6,20 @@ import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
+import { LessonScreen } from './src/screens/LessonScreen';
+import { LessonsScreen } from './src/screens/LessonsScreen';
 import { WalkScreen } from './src/screens/WalkScreen';
 import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history';
+type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history' | 'lessons' | 'lesson';
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
+  const [lessonId, setLessonId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastEmail, setLastEmail] = useState('');
 
@@ -111,6 +114,7 @@ export default function App() {
             onLogout={handleLogout}
             onWalk={() => setPhase('walk')}
             onHistory={() => setPhase('history')}
+            onLessons={() => setPhase('lessons')}
             onUnauthorized={handleUnauthorized}
           />
         )}
@@ -127,6 +131,27 @@ export default function App() {
             apiUrl={API_URL}
             token={token}
             onBack={() => setPhase('home')}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
+        {phase === 'lessons' && token && (
+          <LessonsScreen
+            apiUrl={API_URL}
+            token={token}
+            onOpen={(id) => {
+              setLessonId(id);
+              setPhase('lesson');
+            }}
+            onBack={() => setPhase('home')}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
+        {phase === 'lesson' && token && lessonId !== null && (
+          <LessonScreen
+            apiUrl={API_URL}
+            token={token}
+            lessonId={lessonId}
+            onBack={() => setPhase('lessons')}
             onUnauthorized={handleUnauthorized}
           />
         )}

@@ -12,11 +12,12 @@ interface Props {
   onLogout: () => void;
   onWalk: () => void;
   onHistory: () => void;
+  onLessons: () => void;
   onUnauthorized: () => void;
 }
 
 // Нүүр дэлгэц: үлдэгдэл ба өнөөдрийн хязгаар (US-04)
-export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onHistory, onUnauthorized }: Props) {
+export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onHistory, onLessons, onUnauthorized }: Props) {
   const [credits, setCredits] = useState<CreditSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +55,9 @@ export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onHistory, o
       )}
       <Pressable style={styles.walk} onPress={onWalk}>
         <Text style={styles.walkText}>Алхалт эхлүүлэх</Text>
+      </Pressable>
+      <Pressable style={styles.history} onPress={onLessons}>
+        <Text style={styles.historyText}>Хичээлүүд</Text>
       </Pressable>
       <Pressable style={styles.history} onPress={onHistory}>
         <Text style={styles.historyText}>Гүйлгээний түүх</Text>
