@@ -9,12 +9,14 @@ import { RegisterScreen } from './src/screens/RegisterScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { LessonScreen } from './src/screens/LessonScreen';
 import { LessonsScreen } from './src/screens/LessonsScreen';
+import { LoginHistoryScreen } from './src/screens/LoginHistoryScreen';
 import { WalkScreen } from './src/screens/WalkScreen';
 import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history' | 'lessons' | 'lesson';
+type Phase =
+  'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history' | 'lessons' | 'lesson' | 'logins';
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -119,6 +121,7 @@ export default function App() {
               onWalk={() => setPhase('walk')}
               onHistory={() => setPhase('history')}
               onLessons={() => setPhase('lessons')}
+              onLogins={() => setPhase('logins')}
               onUnauthorized={handleUnauthorized}
             />
           )}
@@ -156,6 +159,14 @@ export default function App() {
               token={token}
               lessonId={lessonId}
               onBack={() => setPhase('lessons')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'logins' && token && (
+            <LoginHistoryScreen
+              apiUrl={API_URL}
+              token={token}
+              onBack={() => setPhase('home')}
               onUnauthorized={handleUnauthorized}
             />
           )}

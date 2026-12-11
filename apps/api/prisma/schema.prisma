@@ -74,6 +74,7 @@ model User {
   redemptions        Redemption[]
   creditTransactions CreditTransaction[]
   fraudFlags         FraudFlag[]
+  loginAttempts      LoginAttempt[]
 
   @@map("users")
 }
@@ -247,4 +248,27 @@ model EconomySetting {
   value Int
 
   @@map("economy_settings")
+}
+
+// Нэвтрэх оролдлогын үр дүн (US-16). Нууц үгийг хэзээ ч хадгалахгүй.
+enum LoginOutcome {
+  SUCCESS
+  WRONG_PASSWORD
+  UNKNOWN_EMAIL
+  NOT_APPROVED
+}
+
+model LoginAttempt {
+  id        Int          @id @default(autoincrement())
+  userId    Int?         @map("user_id") // бүртгэлгүй и-мэйлд null
+  user      User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  email     String // оруулсан и-мэйл (жижиг үсгээр) — US-18-ийн хязгаар үүгээр тоолно
+  outcome   LoginOutcome
+  ip        String?
+  userAgent String?      @map("user_agent")
+  createdAt DateTime     @default(now()) @map("created_at")
+
+  @@index([userId, createdAt])
+  @@index([email, createdAt])
+  @@map("login_attempts")
 }
