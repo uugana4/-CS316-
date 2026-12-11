@@ -6,6 +6,7 @@
     "@types/jest": "30.0.0",
     "expo": "~58.1.1",
     "expo-secure-store": "~58.0.4",
+    "expo-sensors": "~58.0.5",
     "expo-status-bar": "~58.0.5",
     "jest": "~30.5.2",
     "jest-expo": "~58.0.16",

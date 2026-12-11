@@ -1,3 +1,5 @@
+import { messageOf, NETWORK_ERROR, type Opts, postJson, send } from './http';
+
 export interface RegisterInput {
   email: string;
   password: string;
@@ -19,37 +21,6 @@ export interface User {
 export type RegisterResult = { ok: true; user: User } | { ok: false; message: string };
 export type LoginResult = { ok: true; token: string; user: User } | { ok: false; message: string };
 export type MeResult = { ok: true; user: User } | { ok: false; unauthorized: boolean; message: string };
-
-interface Opts {
-  fetchFn?: typeof fetch;
-}
-
-const NETWORK_ERROR = 'Сервертэй холбогдож чадсангүй';
-const SERVER_ERROR = 'Серверт алдаа гарлаа';
-
-// Хүсэлт илгээнэ. Сүлжээний алдаанд null (throw хийхгүй), JSON биш хариунд body = undefined.
-async function send(
-  fetchFn: typeof fetch,
-  url: string,
-  init: RequestInit,
-): Promise<{ status: number; ok: boolean; body: unknown } | null> {
-  try {
-    const res = await fetchFn(url, init);
-    const body: unknown = await res.json().catch(() => undefined);
-    return { status: res.status, ok: res.ok, body };
-  } catch {
-    return null;
-  }
-}
-
-function messageOf(body: unknown): string {
-  const m = (body as { message?: unknown } | undefined)?.message;
-  return typeof m === 'string' ? m : SERVER_ERROR;
-}
-
-function postJson(data: unknown): RequestInit {
-  return { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) };
-}
 
 export async function register(
   baseUrl: string,
