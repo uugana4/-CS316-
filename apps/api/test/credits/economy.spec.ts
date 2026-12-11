@@ -13,6 +13,7 @@ describe('economyFromRows — economy_settings мөрүүдийг Economy бол
       { key: 'DAILY_TOTAL_MAX_CREDITS', value: 40 },
       { key: 'LOGIN_MAX_FAILURES', value: 3 },
       { key: 'LOGIN_LOCK_MINUTES', value: 30 },
+      { key: 'REDEMPTION_CODE_TTL_MINUTES', value: 7 },
     ];
     expect(economyFromRows(rows)).toEqual({
       stepsPerCredit: 500,
@@ -25,6 +26,7 @@ describe('economyFromRows — economy_settings мөрүүдийг Economy бол
       dailyTotalMaxCredits: 40,
       loginMaxFailures: 3,
       loginLockMinutes: 30,
+      redemptionCodeTtlMinutes: 7,
     });
   });
 

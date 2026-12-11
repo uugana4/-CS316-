@@ -10,6 +10,7 @@ import { getHealth } from './health';
 import { lessonRoutes } from './lessons/routes';
 import { createLogger } from './logger';
 import { meRoutes } from './me/routes';
+import { randomCode } from './offers/redemptions';
 import { offerRoutes, storeRoutes } from './offers/routes';
 import { errorHandler } from './middleware/errors';
 import { stepRoutes } from './steps/routes';
@@ -19,6 +20,7 @@ export interface AppDeps {
   jwtSecret?: string;
   now?: () => Date; // тестэд хуурамч цаг тарих
   logger?: Logger; // тестэд логийг барих
+  codeGen?: () => string; // тестэд урамшууллын кодыг тогтоох
 }
 
 export function createApp(deps: AppDeps = {}) {
@@ -55,7 +57,7 @@ export function createApp(deps: AppDeps = {}) {
     app.use('/me', meRoutes(deps.prisma, deps.jwtSecret, now));
     app.use('/lessons', lessonRoutes(deps.prisma, deps.jwtSecret, now));
     app.use('/store', storeRoutes(deps.prisma, deps.jwtSecret, now));
-    app.use('/offers', offerRoutes(deps.prisma, deps.jwtSecret, now));
+    app.use('/offers', offerRoutes(deps.prisma, deps.jwtSecret, now, deps.codeGen ?? randomCode));
   }
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Хуудас олдсонгүй' });
