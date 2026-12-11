@@ -6,11 +6,9 @@ export interface CreditSummary {
 }
 
 // Нүүр дэлгэцийн үлдэгдэл ба өнөөдрийн хязгаар (US-04)
-export function getCredits(baseUrl: string, token: string, { fetchFn = fetch }: Opts = {}) {
-  return authed<CreditSummary>(fetchFn, `${baseUrl}/me/credits`, token);
+export function getCredits(baseUrl: string, token: string, { fetchFn = fetch, timeoutMs }: Opts = {}) {
+  return authed<CreditSummary>(fetchFn, `${baseUrl}/me/credits`, token, {}, timeoutMs);
 }
-
-export type { AuthedResult };
 
 export interface Transaction {
   id: number;
@@ -20,6 +18,8 @@ export interface Transaction {
 }
 
 // Гүйлгээний түүх: шинэ нь эхэндээ, ≤ 50 (US-05)
-export function getTransactions(baseUrl: string, token: string, { fetchFn = fetch }: Opts = {}) {
-  return authed<Transaction[]>(fetchFn, `${baseUrl}/me/transactions`, token);
+export function getTransactions(baseUrl: string, token: string, { fetchFn = fetch, timeoutMs }: Opts = {}) {
+  return authed<Transaction[]>(fetchFn, `${baseUrl}/me/transactions`, token, {}, timeoutMs);
 }
+
+export type { AuthedResult };
