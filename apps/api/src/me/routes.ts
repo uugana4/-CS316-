@@ -5,6 +5,7 @@ import { remaining } from '../credits/economy';
 import { getBalance, getTodayTotals, loadEconomy } from '../credits/ledger';
 
 const HISTORY_LIMIT = 50;
+const LOGIN_HISTORY_LIMIT = 20; // US-16: сүүлийн 20 оролдлого
 
 export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) {
   const router = Router();
@@ -39,6 +40,17 @@ export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) 
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       take: HISTORY_LIMIT,
       select: { id: true, amount: true, sourceType: true, createdAt: true },
+    });
+    res.json(items);
+  });
+
+  // Нэвтрэх түүх (US-16): зөвхөн өөрийнх, сүүлийн 20, и-мэйлийг давтахгүй
+  router.get('/logins', async (_req, res) => {
+    const items = await prisma.loginAttempt.findMany({
+      where: { userId: res.locals.userId as number },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: LOGIN_HISTORY_LIMIT,
+      select: { id: true, outcome: true, ip: true, userAgent: true, createdAt: true },
     });
     res.json(items);
   });

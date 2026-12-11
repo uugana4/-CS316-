@@ -46,7 +46,7 @@ export function createApp(deps: AppDeps = {}) {
     app.post('/auth/register', registerHandler(deps.prisma));
   }
   if (deps.prisma && deps.jwtSecret) {
-    app.post('/auth/login', loginHandler(deps.prisma, deps.jwtSecret));
+    app.post('/auth/login', loginHandler(deps.prisma, deps.jwtSecret, now));
     app.get('/auth/me', requireAuth(deps.jwtSecret), meHandler(deps.prisma));
     app.use('/steps', stepRoutes(deps.prisma, deps.jwtSecret, now));
     app.use('/me', meRoutes(deps.prisma, deps.jwtSecret, now));

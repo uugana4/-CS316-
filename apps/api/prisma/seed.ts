@@ -33,7 +33,7 @@ async function main() {
   // Бүх хүснэгтийг цэвэрлээд дугаарлалтыг 1-ээс эхлүүлнэ (seed-ийг дахин ажиллуулж болно)
   await prisma.$executeRawUnsafe(`
     TRUNCATE credit_transactions, fraud_flags, redemptions, offers, event_registrations,
-      events, lesson_attempts, quiz_questions, lessons, step_sessions, stores, clubs,
+      events, lesson_attempts, login_attempts, quiz_questions, lessons, step_sessions, stores, clubs,
       users, economy_settings RESTART IDENTITY CASCADE`);
 
   await prisma.economySetting.createMany({
