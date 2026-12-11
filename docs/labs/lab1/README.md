@@ -53,6 +53,8 @@ VS Code, Git, Node.js суулгаж, лабын шаардсан өргөтгө
 
 ![Зураг 1: Суулгасан өргөтгөлүүд, хэрэгслийн хувилбар](screenshots/lab1-05-tools.png)
 
+*Зураг 1: Суулгасан өргөтгөлүүд, хэрэгслийн хувилбар*
+
 ## Алхам 3–6: GitHub repository, README, commit ба push
 
 GitHub бүртгэл `uugana4`-аар нэвтэрч, public `-CS316-` repository үүсгэсэн. Локал талд `~/Projects/uram` хавтсанд `git init` хийж, `git remote add origin` командаар GitHub-тай холбосон.
@@ -95,6 +97,8 @@ GitHub-ийн repository хуудсанд бүх файл, README-ийн агу�
 
 ![Зураг 2: GitHub дээрх repository, README, commit-ууд](screenshots/lab1-github.png)
 
+*Зураг 2: GitHub дээрх repository, README, commit-ууд*
+
 Repository-г бүрэн, хаана ч ажиллахуйц эсэхийг шалгахын тулд өөр хавтас руу clone хийж, тестийг ажиллуулсан:
 
 ```bash
@@ -123,11 +127,19 @@ TDD-ийн дараалал:
 
 ![Зураг 3: API тест унасан (RED)](screenshots/lab1-01-red.png)
 
+*Зураг 3: API тест унасан (RED)*
+
 ![Зураг 4: API-ийн 3 тест давсан (GREEN)](screenshots/lab1-02-green.png)
+
+*Зураг 4: API-ийн 3 тест давсан (GREEN)*
 
 ![Зураг 5: API ажиллаж, /health 200 буцаасан](screenshots/lab1-03-api-running.png)
 
+*Зураг 5: API ажиллаж, /health 200 буцаасан*
+
 ![Зураг 6: Аппын 5 тест давсан](screenshots/lab1-06-mobile-green.png)
+
+*Зураг 6: Аппын 5 тест давсан*
 
 <img src="screenshots/lab1-07-phone.png" alt="Зураг 7: Утас дээрх апп сервертэй холбогдсон" width="300">
 
