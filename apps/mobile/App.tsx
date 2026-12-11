@@ -10,13 +10,25 @@ import { HistoryScreen } from './src/screens/HistoryScreen';
 import { LessonScreen } from './src/screens/LessonScreen';
 import { LessonsScreen } from './src/screens/LessonsScreen';
 import { LoginHistoryScreen } from './src/screens/LoginHistoryScreen';
+import { OffersScreen } from './src/screens/OffersScreen';
+import { StoreHomeScreen } from './src/screens/StoreHomeScreen';
 import { WalkScreen } from './src/screens/WalkScreen';
 import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
 type Phase =
-  'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history' | 'lessons' | 'lesson' | 'logins';
+  | 'loading'
+  | 'login'
+  | 'register'
+  | 'offline'
+  | 'home'
+  | 'walk'
+  | 'history'
+  | 'lessons'
+  | 'lesson'
+  | 'logins'
+  | 'offers';
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -113,19 +125,31 @@ export default function App() {
           {phase === 'register' && (
             <RegisterScreen apiUrl={API_URL} onRegistered={handleRegistered} onGoLogin={() => setPhase('login')} />
           )}
-          {phase === 'home' && user && token && (
-            <HomeScreen
-              user={user}
-              apiUrl={API_URL}
-              token={token}
-              onLogout={handleLogout}
-              onWalk={() => setPhase('walk')}
-              onHistory={() => setPhase('history')}
-              onLessons={() => setPhase('lessons')}
-              onLogins={() => setPhase('logins')}
-              onUnauthorized={handleUnauthorized}
-            />
-          )}
+          {phase === 'home' &&
+            user &&
+            token &&
+            (user.role === 'STORE' ? (
+              <StoreHomeScreen
+                user={user}
+                apiUrl={API_URL}
+                token={token}
+                onLogout={handleLogout}
+                onUnauthorized={handleUnauthorized}
+              />
+            ) : (
+              <HomeScreen
+                user={user}
+                apiUrl={API_URL}
+                token={token}
+                onLogout={handleLogout}
+                onWalk={() => setPhase('walk')}
+                onHistory={() => setPhase('history')}
+                onLessons={() => setPhase('lessons')}
+                onLogins={() => setPhase('logins')}
+                onOffers={() => setPhase('offers')}
+                onUnauthorized={handleUnauthorized}
+              />
+            ))}
           {phase === 'walk' && token && (
             <WalkScreen
               apiUrl={API_URL}
@@ -165,6 +189,14 @@ export default function App() {
           )}
           {phase === 'logins' && token && (
             <LoginHistoryScreen
+              apiUrl={API_URL}
+              token={token}
+              onBack={() => setPhase('home')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'offers' && token && (
+            <OffersScreen
               apiUrl={API_URL}
               token={token}
               onBack={() => setPhase('home')}
