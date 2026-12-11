@@ -88,9 +88,9 @@ gh pr comment 16 ...                     # code review
 | # | Илэрсэн зүйл | Шийдвэр |
 | --- | --- | --- |
 | 1 | `displayName` урт хязгааргүй — маш урт нэр DB-д хадгалагдана | **Засав:** 50 тэмдэгт, тест (PR #17) |
-| 2 | `scryptSync` event loop-ийг ~50 ms түгжинэ | Backlog: async `scrypt` |
+| 2 | `scryptSync` event loop-ийг ~50 ms түгжинэ | Issue #19: async `scrypt` |
 | 3 | JSON биш body → Express-ийн HTML 400 | Лаб 9: нэгдсэн алдааны middleware |
-| 4 | Аппын `register()`-д timeout байхгүй | Backlog: 10 сек timeout |
+| 4 | Аппын `register()`-д timeout байхгүй | Issue #20: 10 сек timeout |
 
 **Процессын алдаа ба сургамж.** PR #16 нь review-ийн засвар push хийгдэхээс **өмнө** merge хийгдсэн тул засвар `main`-д ороогүй байв. Merge-ийн дараа `main`-ийг шалгахад (`grep MAX_NAME` → олдсонгүй, тест 42) илэрсэн. Засварыг шууд `main`-д commit хийхгүй, процессыг дагаж `cherry-pick`-ээр шинэ салбарт авчирч **PR #17** болгон оруулав. Ийм алдаанаас Лаб 8-ын **branch protection** (тест давахаас өмнө merge хийхийг хориглох) сэргийлнэ.
 
