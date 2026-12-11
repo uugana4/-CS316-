@@ -4,6 +4,8 @@ import { requireAuth } from '../auth/session';
 import { remaining } from '../credits/economy';
 import { getBalance, getTodayTotals, loadEconomy } from '../credits/ledger';
 
+const HISTORY_LIMIT = 50;
+
 export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) {
   const router = Router();
   router.use(requireAuth(secret));
@@ -27,6 +29,18 @@ export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) 
         stepRemaining: Math.min(remaining(eco.stepDailyMaxCredits, totals.stepCredits), totalLeft),
       },
     });
+  });
+
+  // Гүйлгээний түүх (US-05). Ижил цагтай гүйлгээний дараалал тогтвортой байхаар id-гаар нэмж эрэмбэлнэ.
+  router.get('/transactions', async (_req, res) => {
+    const userId = res.locals.userId as number;
+    const items = await prisma.creditTransaction.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: HISTORY_LIMIT,
+      select: { id: true, amount: true, sourceType: true, createdAt: true },
+    });
+    res.json(items);
   });
 
   return router;

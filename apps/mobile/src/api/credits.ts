@@ -11,3 +11,15 @@ export function getCredits(baseUrl: string, token: string, { fetchFn = fetch }: 
 }
 
 export type { AuthedResult };
+
+export interface Transaction {
+  id: number;
+  amount: number;
+  sourceType: string;
+  createdAt: string;
+}
+
+// Гүйлгээний түүх: шинэ нь эхэндээ, ≤ 50 (US-05)
+export function getTransactions(baseUrl: string, token: string, { fetchFn = fetch }: Opts = {}) {
+  return authed<Transaction[]>(fetchFn, `${baseUrl}/me/transactions`, token);
+}

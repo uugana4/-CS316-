@@ -65,3 +65,57 @@ describe('GET /me/credits — алхмын үлдсэн хэмжээ', () => {
     expect((await credits(auth)).body.today).toEqual({ earned: 45, remaining: 5, stepCredits: 0, stepRemaining: 5 });
   });
 });
+
+describe('GET /me/transactions — гүйлгээний түүх (US-05)', () => {
+  const list = (auth: string) => request(app).get('/me/transactions').set('Authorization', auth);
+  const HOUR = 60 * 60_000;
+
+  it('гүйлгээгүй → хоосон жагсаалт', async () => {
+    const { auth } = await makeUser();
+    const res = await list(auth);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([]);
+  });
+
+  it('шинэ нь эхэндээ, id/дүн/эх сурвалж/огноотой', async () => {
+    const { user, auth } = await makeUser();
+    const old = await tx(user.id, 'STEP_SESSION', 3, new Date(T0.getTime() - 2 * HOUR));
+    await tx(user.id, 'REDEMPTION', -10, T0);
+    await tx(user.id, 'LESSON_ATTEMPT', 5, new Date(T0.getTime() - HOUR));
+    const res = await list(auth);
+    expect(res.body.map((t: { amount: number }) => t.amount)).toEqual([-10, 5, 3]);
+    expect(res.body[2]).toEqual({
+      id: old.id,
+      amount: 3,
+      sourceType: 'STEP_SESSION',
+      createdAt: new Date(T0.getTime() - 2 * HOUR).toISOString(),
+    });
+  });
+
+  it('бусдын гүйлгээ орохгүй', async () => {
+    const { auth } = await makeUser();
+    const { user: other } = await makeUser('dorj@uram.mn');
+    await tx(other.id, 'STEP_SESSION', 4);
+    expect((await list(auth)).body).toEqual([]);
+  });
+
+  it('хамгийн ихдээ 50, хамгийн шинэ нь эхэндээ', async () => {
+    const { user, auth } = await makeUser();
+    await prisma.creditTransaction.createMany({
+      data: Array.from({ length: 55 }, (_, i) => ({
+        userId: user.id,
+        sourceType: 'STEP_SESSION' as const,
+        sourceId: 1000 + i,
+        amount: i + 1,
+        createdAt: new Date(T0.getTime() - i * 60_000),
+      })),
+    });
+    const res = await list(auth);
+    expect(res.body).toHaveLength(50);
+    expect(res.body[0].amount).toBe(1);
+  });
+
+  it('токенгүй → 401', async () => {
+    expect((await request(app).get('/me/transactions')).status).toBe(401);
+  });
+});

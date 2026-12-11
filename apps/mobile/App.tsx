@@ -5,12 +5,13 @@ import { me, User } from './src/api/auth';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { HistoryScreen } from './src/screens/HistoryScreen';
 import { WalkScreen } from './src/screens/WalkScreen';
 import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk';
+type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk' | 'history';
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
@@ -109,11 +110,20 @@ export default function App() {
             token={token}
             onLogout={handleLogout}
             onWalk={() => setPhase('walk')}
+            onHistory={() => setPhase('history')}
             onUnauthorized={handleUnauthorized}
           />
         )}
         {phase === 'walk' && token && (
           <WalkScreen
+            apiUrl={API_URL}
+            token={token}
+            onBack={() => setPhase('home')}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
+        {phase === 'history' && token && (
+          <HistoryScreen
             apiUrl={API_URL}
             token={token}
             onBack={() => setPhase('home')}
