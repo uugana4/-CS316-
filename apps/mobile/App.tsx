@@ -20,7 +20,12 @@ export default function App() {
   // Апп нээгдэхэд хадгалсан токеныг шалгана
   const bootstrap = useCallback(async () => {
     setPhase('loading');
-    const token = await loadToken();
+    let token: string | null = null;
+    try {
+      token = await loadToken();
+    } catch {
+      token = null; // агуулах уншиж чадахгүй бол дахин нэвтрүүлнэ (гацахгүй)
+    }
     if (!token) return setPhase('login');
     const r = await me(API_URL, token);
     if (r.ok) {
@@ -39,7 +44,7 @@ export default function App() {
   }, [bootstrap]);
 
   async function handleLoggedIn(token: string, u: User) {
-    await saveToken(token);
+    await saveToken(token).catch(() => undefined); // хадгалж чадаагүй ч энэ удаагийн сесс үргэлжилнэ
     setUser(u);
     setNotice(null);
     setPhase('home');
