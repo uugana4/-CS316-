@@ -194,3 +194,26 @@ describe('Хугацаа дууссан кодыг зэрэг буцаах (US-1
     expect(await qtyOf(offer.id)).toBe(2);
   });
 });
+
+describe('Алдаа гарсан ч хугацаа дууссан код буцна (US-11)', () => {
+  it('өөр урамшуулал авахад 409 гарсан ч өмнөх дууссан код EXPIRED, кредит буцсан', async () => {
+    const { store, offer, user, auth } = await setup({ cost: 30, balance: 50 });
+    expect((await redeem(auth, offer.id)).status).toBe(201);
+    const pricey = await prisma.offer.create({
+      data: {
+        storeId: store.id,
+        title: 'Үнэтэй',
+        description: 'т',
+        creditCost: 60,
+        quantityLeft: 1,
+        validUntil: new Date(T0.getTime() + 24 * 60 * MIN),
+      },
+    });
+    clock = new Date(T0.getTime() + 11 * MIN);
+    const res = await redeem(auth, pricey.id);
+    expect(res.status).toBe(409);
+    expect(res.body.error).toBe('insufficient_credits');
+    expect(await prisma.redemption.count({ where: { status: 'EXPIRED' } })).toBe(1);
+    expect(await getBalance(prisma, user.id)).toBe(50);
+  });
+});
