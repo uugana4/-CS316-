@@ -46,3 +46,36 @@ export function createOffer(
 ) {
   return authed<StoreOffer>(fetchFn, `${baseUrl}/store/offers`, token, postJson(payload), timeoutMs);
 }
+
+// Урамшуулал авах (US-11)
+export interface RedeemResult {
+  id: number;
+  code: string;
+  expiresAt: string;
+  offerTitle: string;
+}
+
+export type RedemptionStatus = 'PENDING' | 'CONFIRMED' | 'EXPIRED';
+
+export interface Redemption {
+  id: number;
+  offerTitle: string;
+  storeName: string;
+  code: string | null; // зөвхөн хүлээгдэж буй үед
+  status: RedemptionStatus;
+  expiresAt: string;
+  confirmedAt: string | null;
+}
+
+export function redeemOffer(
+  baseUrl: string,
+  token: string,
+  offerId: number,
+  { fetchFn = fetch, timeoutMs }: Opts = {},
+) {
+  return authed<RedeemResult>(fetchFn, `${baseUrl}/offers/${offerId}/redeem`, token, postJson({}), timeoutMs);
+}
+
+export function getRedemptions(baseUrl: string, token: string, { fetchFn = fetch, timeoutMs }: Opts = {}) {
+  return authed<Redemption[]>(fetchFn, `${baseUrl}/me/redemptions`, token, {}, timeoutMs);
+}

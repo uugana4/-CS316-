@@ -1,3 +1,4 @@
+import { expireRedemptions } from '../offers/redemptions';
 import { Router } from 'express';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requireAuth } from '../auth/session';
@@ -53,6 +54,37 @@ export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) 
       select: { id: true, outcome: true, ip: true, userAgent: true, createdAt: true },
     });
     res.json(items);
+  });
+
+  // Авсан урамшууллууд (US-11): эхлээд хугацаа дууссаныг буцаана; кодыг зөвхөн хүлээгдэж буй үед харуулна
+  router.get('/redemptions', async (_req, res) => {
+    const userId = res.locals.userId as number;
+    const t = now();
+    await prisma.$transaction((tx) => expireRedemptions(tx, t));
+    const items = await prisma.redemption.findMany({
+      where: { userId },
+      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      take: LOGIN_HISTORY_LIMIT,
+      select: {
+        id: true,
+        code: true,
+        status: true,
+        expiresAt: true,
+        confirmedAt: true,
+        offer: { select: { title: true, store: { select: { name: true } } } },
+      },
+    });
+    res.json(
+      items.map((r) => ({
+        id: r.id,
+        offerTitle: r.offer.title,
+        storeName: r.offer.store.name,
+        code: r.status === 'PENDING' ? r.code : null,
+        status: r.status,
+        expiresAt: r.expiresAt,
+        confirmedAt: r.confirmedAt,
+      })),
+    );
   });
 
   return router;

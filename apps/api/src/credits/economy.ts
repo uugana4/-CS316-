@@ -10,6 +10,7 @@ export interface Economy {
   dailyTotalMaxCredits: number;
   loginMaxFailures: number; // US-18
   loginLockMinutes: number;
+  redemptionCodeTtlMinutes: number; // US-11
 }
 
 export const DEFAULT_ECONOMY: Economy = {
@@ -23,6 +24,7 @@ export const DEFAULT_ECONOMY: Economy = {
   dailyTotalMaxCredits: 50,
   loginMaxFailures: 5,
   loginLockMinutes: 15,
+  redemptionCodeTtlMinutes: 10,
 };
 
 // Хэрэглэгчийн өнөөдрийн цуглуулсан хэмжээ
@@ -49,6 +51,7 @@ const SETTING_KEYS: Record<string, keyof Economy> = {
   DAILY_TOTAL_MAX_CREDITS: 'dailyTotalMaxCredits',
   LOGIN_MAX_FAILURES: 'loginMaxFailures',
   LOGIN_LOCK_MINUTES: 'loginLockMinutes',
+  REDEMPTION_CODE_TTL_MINUTES: 'redemptionCodeTtlMinutes',
 };
 
 // DB-ийн мөрүүдийг Economy болгоно. Дутуу түлхүүрт анхдагч утга, мэдэгдэхгүйг үл тооно.
