@@ -174,3 +174,23 @@ describe('Хугацаа дуусахад буцаалт ба GET /me/redemption
     expect((await redeem(auth, offer.id)).status).toBe(201);
   });
 });
+
+describe('Хугацаа дууссан кодыг зэрэг буцаах (US-11)', () => {
+  // expireRedemptions нь бүх хэрэглэгчийнхийг буцаадаг, харин түгжээ нь хэрэглэгч тус бүрийнх.
+  // Өөр хэрэглэгчдийн хүсэлт нэг мөрийг зэрэг буцаах гэж оролдоход 500 гарч, давхар буцаалт үүсэх ёсгүй.
+  it('6 хэрэглэгч зэрэг /me/redemptions дуудахад бүгд 200, кредит нэг л удаа буцна', async () => {
+    const { offer, user, auth } = await setup();
+    expect((await redeem(auth, offer.id)).status).toBe(201);
+    const others = await Promise.all([1, 2, 3, 4, 5].map((i) => makeUser(prisma, `race${i}@uram.mn`)));
+    clock = new Date(T0.getTime() + 11 * MIN);
+
+    const results = await Promise.all(
+      [auth, ...others.map((o) => o.auth)].map((a) => request(app).get('/me/redemptions').set('Authorization', a)),
+    );
+
+    expect(results.map((r) => r.status)).toEqual([200, 200, 200, 200, 200, 200]);
+    expect(await prisma.creditTransaction.count({ where: { sourceType: 'REDEMPTION_REFUND' } })).toBe(1);
+    expect(await getBalance(prisma, user.id)).toBe(50);
+    expect(await qtyOf(offer.id)).toBe(2);
+  });
+});
