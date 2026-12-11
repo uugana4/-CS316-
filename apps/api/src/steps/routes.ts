@@ -21,7 +21,7 @@ const finishSchema = z.object({
 
 export function stepRoutes(prisma: PrismaClient, secret: string, now: () => Date): Router {
   const router = Router();
-  router.use(requireAuth(secret));
+  router.use(requireAuth(secret, prisma));
 
   router.post('/sessions', async (_req, res) => {
     const userId: number = res.locals.userId;

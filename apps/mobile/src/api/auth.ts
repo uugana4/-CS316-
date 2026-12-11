@@ -54,3 +54,18 @@ export async function me(baseUrl: string, token: string, { fetchFn = fetch, time
   if (r.ok) return { ok: true, user: r.body as User };
   return { ok: false, unauthorized: r.status === 401, message: messageOf(r.body) };
 }
+
+// Гарах (US-17): сервер дээр бүх токеныг хүчингүй болгоно. Амжилтгүй (сүлжээгүй) байсан ч апп локал токеноо устгана.
+export async function logout(
+  baseUrl: string,
+  token: string,
+  { fetchFn = fetch, timeoutMs = 5_000 }: Opts = {},
+): Promise<boolean> {
+  const r = await send(
+    fetchFn,
+    `${baseUrl}/auth/logout`,
+    { method: 'POST', headers: { Authorization: `Bearer ${token}` } },
+    timeoutMs,
+  );
+  return !('failed' in r) && r.ok;
+}

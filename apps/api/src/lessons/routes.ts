@@ -42,7 +42,7 @@ async function creditedLessonIds(db: Db, userId: number): Promise<Set<number>> {
 
 export function lessonRoutes(prisma: PrismaClient, secret: string, now: () => Date) {
   const router = Router();
-  router.use(requireAuth(secret));
+  router.use(requireAuth(secret, prisma));
 
   // Нийтлэгдсэн хичээлүүд (US-06)
   router.get('/', async (_req, res) => {

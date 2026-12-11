@@ -5,7 +5,7 @@ import { pinoHttp } from 'pino-http';
 import type { PrismaClient } from './generated/prisma/client';
 import { loginHandler } from './auth/login';
 import { registerHandler } from './auth/register';
-import { meHandler, requireAuth } from './auth/session';
+import { logoutHandler, meHandler, requireAuth } from './auth/session';
 import { getHealth } from './health';
 import { lessonRoutes } from './lessons/routes';
 import { createLogger } from './logger';
@@ -47,7 +47,9 @@ export function createApp(deps: AppDeps = {}) {
   }
   if (deps.prisma && deps.jwtSecret) {
     app.post('/auth/login', loginHandler(deps.prisma, deps.jwtSecret, now));
-    app.get('/auth/me', requireAuth(deps.jwtSecret), meHandler(deps.prisma));
+    const auth = requireAuth(deps.jwtSecret, deps.prisma);
+    app.get('/auth/me', auth, meHandler(deps.prisma));
+    app.post('/auth/logout', auth, logoutHandler(deps.prisma));
     app.use('/steps', stepRoutes(deps.prisma, deps.jwtSecret, now));
     app.use('/me', meRoutes(deps.prisma, deps.jwtSecret, now));
     app.use('/lessons', lessonRoutes(deps.prisma, deps.jwtSecret, now));

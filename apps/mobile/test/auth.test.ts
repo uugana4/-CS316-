@@ -1,4 +1,4 @@
-import { register } from '../src/api/auth';
+import { register, logout } from '../src/api/auth';
 
 const input = { email: 'bat@uram.mn', password: 'Uram1234!', displayName: 'Бат' };
 
@@ -111,5 +111,27 @@ describe('me (апп) — хадгалсан токеныг шалгах', () =>
       unauthorized: false,
       message: 'Сервертэй холбогдож чадсангүй',
     });
+  });
+});
+
+describe('logout (US-17)', () => {
+  it('токентой POST /auth/logout → true', async () => {
+    const f = jest.fn(async (_url: string, _init?: RequestInit) => ({
+      status: 204,
+      ok: true,
+      json: async () => Promise.reject(new Error('no body')),
+    }));
+    expect(await logout('http://api', 'tok', { fetchFn: f as unknown as typeof fetch })).toBe(true);
+    expect(f.mock.calls[0][0]).toBe('http://api/auth/logout');
+    const init = f.mock.calls[0][1] as RequestInit & { headers: Record<string, string> };
+    expect(init.method).toBe('POST');
+    expect(init.headers.Authorization).toBe('Bearer tok');
+  });
+
+  it('сүлжээгүй → false (апп локалаар гарсаар)', async () => {
+    const f = jest.fn(async () => {
+      throw new TypeError('Network request failed');
+    });
+    expect(await logout('http://api', 'tok', { fetchFn: f as unknown as typeof fetch })).toBe(false);
   });
 });
