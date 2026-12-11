@@ -115,6 +115,8 @@ bash scripts/create-backlog.sh   # 4 label, 15 issue, самбар #2
 
 ![Зураг 1: «Урам Backlog» самбарын Board харагдац](screenshots/lab2-01-board.png)
 
+*Зураг 1: «Урам Backlog» самбарын Board харагдац*
+
 ## Биелэлтийн шалгуур ба дүгнэлт
 
 Лабын 6 шалгуур бүгд биелсэн.

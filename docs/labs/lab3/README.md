@@ -50,6 +50,8 @@ Story Point нь ажлын хэмжээ, нарийн төвөгтэй байд
 
 ![Зураг 1: Бүх story Story Point, Sprint-тэйгээ](screenshots/lab3-01-estimates.png)
 
+*Зураг 1: Бүх story Story Point, Sprint-тэйгээ*
+
 ## Алхам 4: Хүчин чадал
 
 Дизайн баримтын 12 долоо хоногийн төлөвлөгөөгөөр Sprint 1 нь 4 долоо хоног (Лаб 4–7) үргэлжилнэ.
@@ -90,6 +92,8 @@ GitHub Projects-д **Sprint** талбар нэмж, «Sprint 1» шүүлтүү
 
 ![Зураг 2: Sprint 1 Backlog самбар](screenshots/lab3-02-sprint1.png)
 
+*Зураг 2: Sprint 1 Backlog самбар*
+
 ## Алхам 6: Sprint зорилго
 
 > **Хэрэглэгч бүртгүүлж нэвтрээд, алхалт болон хичээл-сорилоор кредит цуглуулж, үлдэгдэл, түүхээ харж чаддаг болно.**
@@ -125,6 +129,8 @@ INSERT ... ('LESSON_ATTEMPT', 1)  →  ERROR: duplicate key value violates uniqu
 Migration, seed хийсний дараа хуучин 3 тест болон `tsc --noEmit` алдаагүй давсан.
 
 ![Зураг 3: Seed-ийн үр дүн ба 14 хүснэгт](screenshots/lab3-03-db.png)
+
+*Зураг 3: Seed-ийн үр дүн ба 14 хүснэгт*
 
 ## Биелэлтийн шалгуур ба дүгнэлт
 
