@@ -1,0 +1,128 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Нэг branch-д шинэ push ирвэл өмнөх ажиллагааг цуцална
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  api:
+    name: API — lint, typecheck, тест
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: uram
+          POSTGRES_PASSWORD: uram
+          POSTGRES_DB: uram_test
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U uram"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Зөвхөн CI-ийн түр DB; бодит нууц биш
+      DATABASE_URL: postgresql://uram:uram@localhost:5432/uram_test
+      TEST_DATABASE_URL: postgresql://uram:uram@localhost:5432/uram_test
+      JWT_SECRET: ci-only-not-a-real-secret
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run db:generate
+      - run: npx prisma migrate deploy
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      - name: Тест + coverage
+        run: npx jest --ci --coverage --coverageReporters=text-summary --coverageReporters=lcov
+      - name: Coverage тайланг хадгалах
+        if: always()
+        uses: actions/upload-artifact@v5
+        with:
+          name: api-coverage
+          path: apps/api/coverage/
+          retention-days: 14
+
+  mobile:
+    name: Апп — lint, typecheck, тест
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/mobile
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: apps/mobile/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npx tsc --noEmit
+      - run: npm test -- --ci
+
+  audit:
+    name: Хамаарлын аюулгүй байдал (npm audit, high+)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+      # moderate түвшний (Expo-ийн шууд бус) эмзэг байдлыг тайланд бүртгэнэ; high/critical бол унана
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: apps/api
+      - run: npm audit --omit=dev --audit-level=high
+        working-directory: apps/mobile
+
+  notify-on-failure:
+    name: Унасан үед и-мэйл мэдэгдэл
+    runs-on: ubuntu-latest
+    needs: [api, mobile, audit]
+    if: failure()
+    steps:
+      - uses: dawidd6/action-send-mail@v12
+        with:
+          server_address: smtp.gmail.com
+          server_port: 465
+          secure: true
+          username: ${{ secrets.EMAIL_USERNAME }}
+          password: ${{ secrets.EMAIL_PASSWORD }}
+          # Repo нийтэд нээлттэй тул хүлээн авагчийн хаягийг ч secret-д хадгална
+          to: ${{ secrets.EMAIL_TO }}
+          from: Uram CI <${{ secrets.EMAIL_USERNAME }}>
+          subject: '❌ Урам CI унасан — ${{ github.ref_name }}'
+          body: |
+            CI шалгалт амжилтгүй боллоо.
+
+            Repository: ${{ github.repository }}
+            Branch / PR: ${{ github.ref_name }}
+            Commit: ${{ github.sha }}
+            Эхлүүлсэн: ${{ github.actor }}
+
+            Job-уудын үр дүн:
+              API:   ${{ needs.api.result }}
+              Апп:   ${{ needs.mobile.result }}
+              Audit: ${{ needs.audit.result }}
+
+            Дэлгэрэнгүй: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
