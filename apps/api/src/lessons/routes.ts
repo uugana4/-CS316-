@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { parseBody } from '../validation';
 import { Router } from 'express';
 import type { Prisma, PrismaClient } from '../generated/prisma/client';
 import { requireAuth } from '../auth/session';
@@ -5,6 +7,15 @@ import { getTodayTotals, loadEconomy, withUserLock } from '../credits/ledger';
 import { calcLessonCredits, scoreQuiz } from '../credits/lessons';
 
 type Db = PrismaClient | Prisma.TransactionClient;
+
+const ANSWERS_MSG = 'Бүх асуултад нэг нэг хариулт сонгоно уу';
+// Хариултын тоо хичээлийн асуултын тоотой яг таарах ёстой
+const attemptSchema = (count: number) =>
+  z.object({
+    answers: z
+      .array(z.number({ error: ANSWERS_MSG }).int(ANSWERS_MSG), { error: ANSWERS_MSG })
+      .length(count, ANSWERS_MSG),
+  });
 
 const NOT_FOUND = { error: 'not_found', message: 'Хичээл олдсонгүй' };
 const MAX_INT = 2_147_483_647;
@@ -85,14 +96,7 @@ export function lessonRoutes(prisma: PrismaClient, secret: string, now: () => Da
     if (lesson.questions.length === 0) {
       return res.status(400).json({ error: 'no_questions', message: 'Энэ хичээлд асуулт алга' });
     }
-    const answers: unknown = req.body?.answers;
-    if (
-      !Array.isArray(answers) ||
-      answers.length !== lesson.questions.length ||
-      !answers.every((a) => Number.isInteger(a))
-    ) {
-      return res.status(400).json({ error: 'validation_error', message: 'Бүх асуултад нэг нэг хариулт сонгоно уу' });
-    }
+    const { answers } = parseBody(attemptSchema(lesson.questions.length), req.body);
 
     const userId = res.locals.userId as number;
     const at = now();
