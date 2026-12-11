@@ -1,5 +1,5 @@
-import { createOffer, getOffers, getStoreOffers } from '../src/api/offers';
-import { offerStatus, toOfferPayload } from '../src/offers';
+import { createOffer, getOffers, getRedemptions, getStoreOffers, redeemOffer } from '../src/api/offers';
+import { countdown, offerStatus, redeemBlock, redemptionLabel, toOfferPayload } from '../src/offers';
 
 const ok = (body: unknown, status = 200) =>
   jest.fn(async (_url: string, _init?: RequestInit) => ({ status, ok: true, json: async () => body }));
@@ -61,5 +61,66 @@ describe('offerStatus — дэлгүүрийн жагсаалтын төлөв',
     );
     expect(offerStatus({ ...base, quantityLeft: 0 }, NOW)).toBe('Дууссан');
     expect(offerStatus({ ...base, active: false }, NOW)).toBe('Идэвхгүй');
+  });
+});
+
+describe('урамшуулал авах клиент (US-11)', () => {
+  it('redeemOffer: POST /offers/:id/redeem', async () => {
+    const body = { id: 3, code: '123456', expiresAt: NOW.toISOString(), offerTitle: 'Ном' };
+    const f = ok(body, 201);
+    expect(await redeemOffer('http://api', 'tok', 7, { fetchFn: asFetch(f) })).toEqual({ ok: true, data: body });
+    expect(f.mock.calls[0][0]).toBe('http://api/offers/7/redeem');
+    expect(initOf(f).method).toBe('POST');
+    expect(initOf(f).headers.Authorization).toBe('Bearer tok');
+  });
+
+  it('redeemOffer: 409 → серверийн мессеж', async () => {
+    const f = jest.fn(async () => ({
+      status: 409,
+      ok: false,
+      json: async () => ({ error: 'sold_out', message: 'Урамшуулал дууссан байна' }),
+    }));
+    expect(await redeemOffer('http://api', 'tok', 7, { fetchFn: asFetch(f) })).toEqual({
+      ok: false,
+      unauthorized: false,
+      message: 'Урамшуулал дууссан байна',
+    });
+  });
+
+  it('getRedemptions: GET /me/redemptions', async () => {
+    const f = ok([]);
+    expect(await getRedemptions('http://api', 'tok', { fetchFn: asFetch(f) })).toEqual({ ok: true, data: [] });
+    expect(f.mock.calls[0][0]).toBe('http://api/me/redemptions');
+  });
+});
+
+describe('redeemBlock — «Авах» товч идэвхгүй байх шалтгаан', () => {
+  it('хүрэлцэхэд null, дутуу бол хэд дутууг', () => {
+    expect(redeemBlock({ creditCost: 30 }, 30)).toBeNull();
+    expect(redeemBlock({ creditCost: 30 }, 10)).toBe('20 кредит дутуу');
+  });
+  it('үлдэгдэл ачаалагдаагүй → null (сервер шийднэ)', () => {
+    expect(redeemBlock({ creditCost: 30 }, null)).toBeNull();
+  });
+});
+
+describe('countdown — кодын үлдсэн хугацаа', () => {
+  const at = (ms: number) => new Date(NOW.getTime() + ms).toISOString();
+  it('мин:сек, секундийг дээш бүхэлдэнэ', () => {
+    expect(countdown(at(10 * 60_000), NOW)).toBe('10:00');
+    expect(countdown(at(61_500), NOW)).toBe('1:02');
+    expect(countdown(at(500), NOW)).toBe('0:01');
+  });
+  it('дууссан → null', () => {
+    expect(countdown(at(0), NOW)).toBeNull();
+    expect(countdown(at(-1000), NOW)).toBeNull();
+  });
+});
+
+describe('redemptionLabel — авсан урамшууллын төлөв', () => {
+  it('төлөвүүд', () => {
+    expect(redemptionLabel('PENDING')).toBe('⏳ Хүлээгдэж буй');
+    expect(redemptionLabel('CONFIRMED')).toBe('✅ Ашигласан');
+    expect(redemptionLabel('EXPIRED')).toBe('⌛ Хугацаа дууссан (кредит буцсан)');
   });
 });

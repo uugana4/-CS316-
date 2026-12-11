@@ -1,4 +1,4 @@
-import type { OfferPayload } from './api/offers';
+import type { OfferPayload, RedemptionStatus } from './api/offers';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -36,4 +36,27 @@ export function offerStatus(o: { active: boolean; quantityLeft: number; validUnt
   if (new Date(o.validUntil) <= now) return 'Хугацаа дууссан';
   if (o.quantityLeft <= 0) return 'Дууссан';
   return 'Идэвхтэй';
+}
+
+// «Авах» товч идэвхгүй байх шалтгаан. Үлдэгдэл мэдэгдэхгүй бол сервер шийднэ (US-11).
+export function redeemBlock(o: { creditCost: number }, balance: number | null): string | null {
+  if (balance === null || balance >= o.creditCost) return null;
+  return `${o.creditCost - balance} кредит дутуу`;
+}
+
+// Кодын үлдсэн хугацаа "м:сс". Секундийг дээш бүхэлдэнэ — 0.5 сек үлдэхэд "0:00" харагдахгүй.
+export function countdown(expiresAt: string, now: Date): string | null {
+  const s = Math.ceil((new Date(expiresAt).getTime() - now.getTime()) / 1000);
+  if (!(s > 0)) return null; // дууссан эсвэл огноо буруу (NaN)
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+const REDEMPTION_LABELS: Record<RedemptionStatus, string> = {
+  PENDING: '⏳ Хүлээгдэж буй',
+  CONFIRMED: '✅ Ашигласан',
+  EXPIRED: '⌛ Хугацаа дууссан (кредит буцсан)',
+};
+
+export function redemptionLabel(s: RedemptionStatus): string {
+  return REDEMPTION_LABELS[s] ?? s;
 }
