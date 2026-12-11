@@ -111,12 +111,12 @@ jobs:
           # Repo нийтэд нээлттэй тул хүлээн авагчийн хаягийг ч secret-д хадгална
           to: ${{ secrets.EMAIL_TO }}
           from: Uram CI <${{ secrets.EMAIL_USERNAME }}>
-          subject: '❌ Урам CI унасан — ${{ github.ref_name }}'
+          subject: '❌ Урам CI унасан — ${{ github.event.pull_request.title || github.ref_name }}'
           body: |
             CI шалгалт амжилтгүй боллоо.
 
             Repository: ${{ github.repository }}
-            Branch / PR: ${{ github.ref_name }}
+            Branch: ${{ github.head_ref || github.ref_name }}
             Commit: ${{ github.sha }}
             Эхлүүлсэн: ${{ github.actor }}
 
