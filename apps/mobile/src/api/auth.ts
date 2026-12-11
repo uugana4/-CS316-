@@ -1,4 +1,4 @@
-import { messageOf, NETWORK_ERROR, type Opts, postJson, send } from './http';
+import { messageOf, type Opts, postJson, send } from './http';
 
 export interface RegisterInput {
   email: string;
@@ -25,17 +25,21 @@ export type MeResult = { ok: true; user: User } | { ok: false; unauthorized: boo
 export async function register(
   baseUrl: string,
   input: RegisterInput,
-  { fetchFn = fetch }: Opts = {},
+  { fetchFn = fetch, timeoutMs }: Opts = {},
 ): Promise<RegisterResult> {
-  const r = await send(fetchFn, `${baseUrl}/auth/register`, postJson(input));
-  if (!r) return { ok: false, message: NETWORK_ERROR };
+  const r = await send(fetchFn, `${baseUrl}/auth/register`, postJson(input), timeoutMs);
+  if ('failed' in r) return { ok: false, message: r.failed };
   if (r.ok) return { ok: true, user: r.body as User };
   return { ok: false, message: messageOf(r.body) };
 }
 
-export async function login(baseUrl: string, input: LoginInput, { fetchFn = fetch }: Opts = {}): Promise<LoginResult> {
-  const r = await send(fetchFn, `${baseUrl}/auth/login`, postJson(input));
-  if (!r) return { ok: false, message: NETWORK_ERROR };
+export async function login(
+  baseUrl: string,
+  input: LoginInput,
+  { fetchFn = fetch, timeoutMs }: Opts = {},
+): Promise<LoginResult> {
+  const r = await send(fetchFn, `${baseUrl}/auth/login`, postJson(input), timeoutMs);
+  if ('failed' in r) return { ok: false, message: r.failed };
   if (r.ok) {
     const body = r.body as { token: string; user: User };
     return { ok: true, token: body.token, user: body.user };
@@ -43,10 +47,10 @@ export async function login(baseUrl: string, input: LoginInput, { fetchFn = fetc
   return { ok: false, message: messageOf(r.body) };
 }
 
-// Хадгалсан токеныг шалгана. unauthorized: true үед л токеныг устгана (сүлжээгүй үед устгахгүй).
-export async function me(baseUrl: string, token: string, { fetchFn = fetch }: Opts = {}): Promise<MeResult> {
-  const r = await send(fetchFn, `${baseUrl}/auth/me`, { headers: { Authorization: `Bearer ${token}` } });
-  if (!r) return { ok: false, unauthorized: false, message: NETWORK_ERROR };
+// Хадгалсан токеныг шалгана. unauthorized: true үед л токеныг устгана (сүлжээгүй, timeout үед устгахгүй).
+export async function me(baseUrl: string, token: string, { fetchFn = fetch, timeoutMs }: Opts = {}): Promise<MeResult> {
+  const r = await send(fetchFn, `${baseUrl}/auth/me`, { headers: { Authorization: `Bearer ${token}` } }, timeoutMs);
+  if ('failed' in r) return { ok: false, unauthorized: false, message: r.failed };
   if (r.ok) return { ok: true, user: r.body as User };
   return { ok: false, unauthorized: r.status === 401, message: messageOf(r.body) };
 }

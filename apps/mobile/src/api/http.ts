@@ -1,25 +1,36 @@
-// Серверийн хүсэлтүүдийн нийтлэг хэсэг (auth, credits, steps)
+// Серверийн хүсэлтүүдийн нийтлэг хэсэг (auth, credits, steps, lessons)
 export const NETWORK_ERROR = 'Сервертэй холбогдож чадсангүй';
 export const SERVER_ERROR = 'Серверт алдаа гарлаа';
+export const TIMEOUT_ERROR = 'Сервер хариу өгөхгүй байна. Дахин оролдоно уу.';
+export const DEFAULT_TIMEOUT_MS = 10_000;
 
 export interface Opts {
   fetchFn?: typeof fetch;
+  timeoutMs?: number;
 }
 
 export type AuthedResult<T> = { ok: true; data: T } | { ok: false; unauthorized: boolean; message: string };
 
-// Хүсэлт илгээнэ. Сүлжээний алдаанд null (throw хийхгүй), JSON биш хариунд body = undefined.
+// failed = хэрэглэгчид харуулах мессеж (сүлжээгүй эсвэл хугацаа хэтэрсэн)
+export type SendResult = { status: number; ok: boolean; body: unknown } | { failed: string };
+
+// Хүсэлт илгээнэ. Хариу timeoutMs дотор ирэхгүй бол тасална (#20) — апп мөнхөд эргэлдэхгүй.
 export async function send(
   fetchFn: typeof fetch,
   url: string,
   init: RequestInit,
-): Promise<{ status: number; ok: boolean; body: unknown } | null> {
+  timeoutMs = DEFAULT_TIMEOUT_MS,
+): Promise<SendResult> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    const res = await fetchFn(url, init);
+    const res = await fetchFn(url, { ...init, signal: controller.signal });
     const body: unknown = await res.json().catch(() => undefined);
     return { status: res.status, ok: res.ok, body };
   } catch {
-    return null;
+    return { failed: controller.signal.aborted ? TIMEOUT_ERROR : NETWORK_ERROR };
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -38,10 +49,11 @@ export async function authed<T>(
   url: string,
   token: string,
   init: RequestInit = {},
+  timeoutMs?: number,
 ): Promise<AuthedResult<T>> {
   const headers = { ...(init.headers as Record<string, string> | undefined), Authorization: `Bearer ${token}` };
-  const r = await send(fetchFn, url, { ...init, headers });
-  if (!r) return { ok: false, unauthorized: false, message: NETWORK_ERROR };
+  const r = await send(fetchFn, url, { ...init, headers }, timeoutMs);
+  if ('failed' in r) return { ok: false, unauthorized: false, message: r.failed };
   if (r.ok) return { ok: true, data: r.body as T };
   return { ok: false, unauthorized: r.status === 401, message: messageOf(r.body) };
 }

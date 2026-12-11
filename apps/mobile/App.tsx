@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { me, User } from './src/api/auth';
+import { AppErrorBoundary } from './src/AppErrorBoundary';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
@@ -84,77 +85,79 @@ export default function App() {
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Text style={styles.title}>Урам</Text>
       <View style={styles.body}>
-        {phase === 'loading' && <ActivityIndicator size="large" />}
-        {phase === 'offline' && (
-          <View style={styles.center}>
-            <Text style={styles.offline}>Сервертэй холбогдож чадсангүй</Text>
-            <Pressable style={styles.retry} onPress={bootstrap}>
-              <Text>Дахин оролдох</Text>
-            </Pressable>
-          </View>
-        )}
-        {phase === 'login' && (
-          <LoginScreen
-            key={lastEmail}
-            apiUrl={API_URL}
-            initialEmail={lastEmail}
-            notice={notice}
-            onLoggedIn={handleLoggedIn}
-            onGoRegister={() => setPhase('register')}
-          />
-        )}
-        {phase === 'register' && (
-          <RegisterScreen apiUrl={API_URL} onRegistered={handleRegistered} onGoLogin={() => setPhase('login')} />
-        )}
-        {phase === 'home' && user && token && (
-          <HomeScreen
-            user={user}
-            apiUrl={API_URL}
-            token={token}
-            onLogout={handleLogout}
-            onWalk={() => setPhase('walk')}
-            onHistory={() => setPhase('history')}
-            onLessons={() => setPhase('lessons')}
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
-        {phase === 'walk' && token && (
-          <WalkScreen
-            apiUrl={API_URL}
-            token={token}
-            onBack={() => setPhase('home')}
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
-        {phase === 'history' && token && (
-          <HistoryScreen
-            apiUrl={API_URL}
-            token={token}
-            onBack={() => setPhase('home')}
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
-        {phase === 'lessons' && token && (
-          <LessonsScreen
-            apiUrl={API_URL}
-            token={token}
-            onOpen={(id) => {
-              setLessonId(id);
-              setPhase('lesson');
-            }}
-            onBack={() => setPhase('home')}
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
-        {phase === 'lesson' && token && lessonId !== null && (
-          <LessonScreen
-            apiUrl={API_URL}
-            token={token}
-            lessonId={lessonId}
-            onBack={() => setPhase('lessons')}
-            onUnauthorized={handleUnauthorized}
-          />
-        )}
+        <AppErrorBoundary onReset={bootstrap}>
+          {phase === 'loading' && <ActivityIndicator size="large" />}
+          {phase === 'offline' && (
+            <View style={styles.center}>
+              <Text style={styles.offline}>Сервертэй холбогдож чадсангүй</Text>
+              <Pressable style={styles.retry} onPress={bootstrap}>
+                <Text>Дахин оролдох</Text>
+              </Pressable>
+            </View>
+          )}
+          {phase === 'login' && (
+            <LoginScreen
+              key={lastEmail}
+              apiUrl={API_URL}
+              initialEmail={lastEmail}
+              notice={notice}
+              onLoggedIn={handleLoggedIn}
+              onGoRegister={() => setPhase('register')}
+            />
+          )}
+          {phase === 'register' && (
+            <RegisterScreen apiUrl={API_URL} onRegistered={handleRegistered} onGoLogin={() => setPhase('login')} />
+          )}
+          {phase === 'home' && user && token && (
+            <HomeScreen
+              user={user}
+              apiUrl={API_URL}
+              token={token}
+              onLogout={handleLogout}
+              onWalk={() => setPhase('walk')}
+              onHistory={() => setPhase('history')}
+              onLessons={() => setPhase('lessons')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'walk' && token && (
+            <WalkScreen
+              apiUrl={API_URL}
+              token={token}
+              onBack={() => setPhase('home')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'history' && token && (
+            <HistoryScreen
+              apiUrl={API_URL}
+              token={token}
+              onBack={() => setPhase('home')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'lessons' && token && (
+            <LessonsScreen
+              apiUrl={API_URL}
+              token={token}
+              onOpen={(id) => {
+                setLessonId(id);
+                setPhase('lesson');
+              }}
+              onBack={() => setPhase('home')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+          {phase === 'lesson' && token && lessonId !== null && (
+            <LessonScreen
+              apiUrl={API_URL}
+              token={token}
+              lessonId={lessonId}
+              onBack={() => setPhase('lessons')}
+              onUnauthorized={handleUnauthorized}
+            />
+          )}
+        </AppErrorBoundary>
       </View>
       <StatusBar style="auto" />
     </KeyboardAvoidingView>
