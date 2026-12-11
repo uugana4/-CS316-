@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import type { PrismaClient } from '../generated/prisma/client';
 import { hashPassword } from './password';
+import { PUBLIC_USER } from './session';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
@@ -38,7 +39,7 @@ export function registerHandler(prisma: PrismaClient) {
       // Эхлээд хайхгүй, шууд үүсгэнэ: зэрэг ирсэн хүсэлтийг DB-ийн @unique барина.
       const user = await prisma.user.create({
         data: { email: v.value.email, passwordHash: hashPassword(v.value.password), displayName: v.value.displayName },
-        select: { id: true, email: true, displayName: true, role: true },
+        select: PUBLIC_USER,
       });
       res.status(201).json(user);
     } catch (e) {
