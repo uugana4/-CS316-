@@ -32,3 +32,25 @@ export interface TodayTotals {
 export function remaining(limit: number, used: number): number {
   return Math.max(0, limit - used);
 }
+
+// economy_settings хүснэгтийн түлхүүр → Economy-ийн талбар
+const SETTING_KEYS: Record<string, keyof Economy> = {
+  STEPS_PER_CREDIT: 'stepsPerCredit',
+  STEP_DAILY_MAX_CREDITS: 'stepDailyMaxCredits',
+  MAX_STEPS_PER_MINUTE: 'maxStepsPerMinute',
+  MAX_STEPS_PER_SESSION: 'maxStepsPerSession',
+  LESSON_CREDIT: 'lessonCredit',
+  LESSON_DAILY_MAX: 'lessonDailyMax',
+  QUIZ_PASS_PERCENT: 'quizPassPercent',
+  DAILY_TOTAL_MAX_CREDITS: 'dailyTotalMaxCredits',
+};
+
+// DB-ийн мөрүүдийг Economy болгоно. Дутуу түлхүүрт анхдагч утга, мэдэгдэхгүйг үл тооно.
+export function economyFromRows(rows: { key: string; value: number }[]): Economy {
+  const eco: Economy = { ...DEFAULT_ECONOMY };
+  for (const { key, value } of rows) {
+    // hasOwn: "constructor" гэх мэт прототипийн түлхүүр санамсаргүй таарахаас сэргийлнэ
+    if (Object.hasOwn(SETTING_KEYS, key)) eco[SETTING_KEYS[key]] = value;
+  }
+  return eco;
+}
