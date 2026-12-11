@@ -11,11 +11,12 @@ interface Props {
   token: string;
   onLogout: () => void;
   onWalk: () => void;
+  onHistory: () => void;
   onUnauthorized: () => void;
 }
 
 // Нүүр дэлгэц: үлдэгдэл ба өнөөдрийн хязгаар (US-04)
-export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onUnauthorized }: Props) {
+export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onHistory, onUnauthorized }: Props) {
   const [credits, setCredits] = useState<CreditSummary | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -54,6 +55,9 @@ export function HomeScreen({ user, apiUrl, token, onLogout, onWalk, onUnauthoriz
       <Pressable style={styles.walk} onPress={onWalk}>
         <Text style={styles.walkText}>Алхалт эхлүүлэх</Text>
       </Pressable>
+      <Pressable style={styles.history} onPress={onHistory}>
+        <Text style={styles.historyText}>Гүйлгээний түүх</Text>
+      </Pressable>
       <Pressable style={styles.logout} onPress={onLogout}>
         <Text style={styles.logoutText}>Гарах</Text>
       </Pressable>
@@ -69,6 +73,8 @@ const styles = StyleSheet.create({
   error: { color: '#dc2626' },
   walk: { marginTop: 8, backgroundColor: '#16a34a', borderRadius: 8, padding: 14, alignItems: 'center' },
   walkText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  history: { borderWidth: 1, borderColor: '#16a34a', borderRadius: 8, padding: 12, alignItems: 'center' },
+  historyText: { color: '#15803d', fontSize: 15, fontWeight: '600' },
   logout: { marginTop: 8, alignSelf: 'flex-start', borderWidth: 1, borderColor: '#999', borderRadius: 8, padding: 10 },
   logoutText: { fontSize: 15 },
 });
