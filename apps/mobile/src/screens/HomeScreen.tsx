@@ -14,6 +14,7 @@ interface Props {
   onHistory: () => void;
   onLessons: () => void;
   onLogins: () => void;
+  onOffers: () => void;
   onUnauthorized: () => void;
 }
 
@@ -27,6 +28,7 @@ export function HomeScreen({
   onHistory,
   onLessons,
   onLogins,
+  onOffers,
   onUnauthorized,
 }: Props) {
   const [credits, setCredits] = useState<CreditSummary | null>(null);
@@ -66,6 +68,9 @@ export function HomeScreen({
       )}
       <Pressable style={styles.walk} onPress={onWalk}>
         <Text style={styles.walkText}>Алхалт эхлүүлэх</Text>
+      </Pressable>
+      <Pressable style={styles.history} onPress={onOffers}>
+        <Text style={styles.historyText}>Урамшуулал</Text>
       </Pressable>
       <Pressable style={styles.history} onPress={onLessons}>
         <Text style={styles.historyText}>Хичээлүүд</Text>

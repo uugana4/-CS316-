@@ -1,0 +1,3 @@
+-- AlterTable
+ALTER TABLE "offers" ADD COLUMN     "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ADD COLUMN     "description" TEXT NOT NULL DEFAULT '';

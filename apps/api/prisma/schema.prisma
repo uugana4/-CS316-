@@ -189,6 +189,8 @@ model Offer {
   storeId      Int          @map("store_id")
   store        Store        @relation(fields: [storeId], references: [id])
   title        String
+  description  String       @default("") // US-10: хөнгөлөлтийн тайлбар
+  createdAt    DateTime     @default(now()) @map("created_at")
   creditCost   Int          @map("credit_cost")
   quantityLeft Int          @map("quantity_left")
   validUntil   DateTime     @map("valid_until")
