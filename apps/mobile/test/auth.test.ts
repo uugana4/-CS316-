@@ -3,7 +3,11 @@ import { register } from '../src/api/auth';
 const input = { email: 'bat@uram.mn', password: 'Uram1234!', displayName: 'Бат' };
 
 function fakeFetch(status: number, body?: unknown): typeof fetch {
-  return (async () => ({ ok: status >= 200 && status < 300, status, json: async () => body })) as unknown as typeof fetch;
+  return (async () => ({
+    ok: status >= 200 && status < 300,
+    status,
+    json: async () => body,
+  })) as unknown as typeof fetch;
 }
 
 describe('register (апп)', () => {
