@@ -1,35 +1,94 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
-import { KeyboardAvoidingView, Platform, StyleSheet, Text, View } from 'react-native';
-import { User } from './src/api/auth';
-import { fetchHealth, HealthResult } from './src/api/health';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { me, User } from './src/api/auth';
+import { HomeScreen } from './src/screens/HomeScreen';
+import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
+type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home';
+
 export default function App() {
-  const [health, setHealth] = useState<HealthResult | null>(null);
+  const [phase, setPhase] = useState<Phase>('loading');
   const [user, setUser] = useState<User | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [lastEmail, setLastEmail] = useState('');
+
+  // Апп нээгдэхэд хадгалсан токеныг шалгана
+  const bootstrap = useCallback(async () => {
+    setPhase('loading');
+    let token: string | null = null;
+    try {
+      token = await loadToken();
+    } catch {
+      token = null; // агуулах уншиж чадахгүй бол дахин нэвтрүүлнэ (гацахгүй)
+    }
+    if (!token) return setPhase('login');
+    const r = await me(API_URL, token);
+    if (r.ok) {
+      setUser(r.user);
+      return setPhase('home');
+    }
+    if (r.unauthorized) {
+      await clearToken(); // хүчингүй токен → устгана
+      return setPhase('login');
+    }
+    setPhase('offline'); // сүлжээгүй → токеныг хадгалсаар
+  }, []);
 
   useEffect(() => {
-    fetchHealth(API_URL).then(setHealth);
-  }, []);
+    bootstrap();
+  }, [bootstrap]);
+
+  async function handleLoggedIn(token: string, u: User) {
+    await saveToken(token).catch(() => undefined); // хадгалж чадаагүй ч энэ удаагийн сесс үргэлжилнэ
+    setUser(u);
+    setNotice(null);
+    setPhase('home');
+  }
+
+  async function handleLogout() {
+    await clearToken();
+    setUser(null);
+    setPhase('login');
+  }
+
+  function handleRegistered(u: User) {
+    setLastEmail(u.email);
+    setNotice('Бүртгэл үүслээ. Одоо нэвтэрнэ үү.');
+    setPhase('login');
+  }
 
   return (
     <KeyboardAvoidingView style={styles.container} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
       <Text style={styles.title}>Урам</Text>
-      <Text style={[styles.status, health?.online ? styles.ok : styles.fail]}>
-        {health === null ? '…' : health.online ? '● Сервер ажиллаж байна' : `● Сервер холбогдсонгүй (${health.reason})`}
-      </Text>
       <View style={styles.body}>
-        {user ? (
-          <View style={styles.welcome}>
-            <Text style={styles.welcomeTitle}>Тавтай морил, {user.displayName}!</Text>
-            <Text>Бүртгэл амжилттай үүслээ ({user.email}).</Text>
+        {phase === 'loading' && <ActivityIndicator size="large" />}
+        {phase === 'offline' && (
+          <View style={styles.center}>
+            <Text style={styles.offline}>Сервертэй холбогдож чадсангүй</Text>
+            <Pressable style={styles.retry} onPress={bootstrap}>
+              <Text>Дахин оролдох</Text>
+            </Pressable>
           </View>
-        ) : (
-          <RegisterScreen apiUrl={API_URL} onRegistered={setUser} />
         )}
+        {phase === 'login' && (
+          <LoginScreen
+            key={lastEmail}
+            apiUrl={API_URL}
+            initialEmail={lastEmail}
+            notice={notice}
+            onLoggedIn={handleLoggedIn}
+            onGoRegister={() => setPhase('register')}
+          />
+        )}
+        {phase === 'register' && (
+          <RegisterScreen apiUrl={API_URL} onRegistered={handleRegistered} onGoLogin={() => setPhase('login')} />
+        )}
+        {phase === 'home' && user && <HomeScreen user={user} onLogout={handleLogout} />}
       </View>
       <StatusBar style="auto" />
     </KeyboardAvoidingView>
@@ -38,11 +97,9 @@ export default function App() {
 
 const styles = StyleSheet.create({
   container: { flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, backgroundColor: '#fff' },
-  title: { fontSize: 40, fontWeight: '700' },
-  status: { fontSize: 13, marginBottom: 24 },
-  ok: { color: '#16a34a' },
-  fail: { color: '#dc2626' },
+  title: { fontSize: 40, fontWeight: '700', marginBottom: 24 },
   body: { width: '100%' },
-  welcome: { backgroundColor: '#dcfce7', borderRadius: 12, padding: 20, gap: 6 },
-  welcomeTitle: { fontSize: 20, fontWeight: '700' },
+  center: { alignItems: 'center', gap: 12 },
+  offline: { color: '#dc2626', fontSize: 16 },
+  retry: { borderWidth: 1, borderColor: '#999', borderRadius: 8, padding: 10 },
 });
