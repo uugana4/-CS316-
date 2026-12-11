@@ -23,6 +23,7 @@ export default function App() {
   const [lessonId, setLessonId] = useState<number | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastEmail, setLastEmail] = useState('');
+  const [offlineMessage, setOfflineMessage] = useState('');
 
   // Апп нээгдэхэд хадгалсан токеныг шалгана
   const bootstrap = useCallback(async () => {
@@ -44,7 +45,8 @@ export default function App() {
       await clearToken(); // хүчингүй токен → устгана
       return setPhase('login');
     }
-    setPhase('offline'); // сүлжээгүй → токеныг хадгалсаар
+    setOfflineMessage(r.message); // сүлжээгүй эсвэл timeout — хэрэглэгч ялгаж мэднэ
+    setPhase('offline'); // токеныг хадгалсаар
   }, []);
 
   useEffect(() => {
@@ -89,7 +91,7 @@ export default function App() {
           {phase === 'loading' && <ActivityIndicator size="large" />}
           {phase === 'offline' && (
             <View style={styles.center}>
-              <Text style={styles.offline}>Сервертэй холбогдож чадсангүй</Text>
+              <Text style={styles.offline}>{offlineMessage}</Text>
               <Pressable style={styles.retry} onPress={bootstrap}>
                 <Text>Дахин оролдох</Text>
               </Pressable>
