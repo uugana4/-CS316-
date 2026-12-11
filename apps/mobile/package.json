@@ -13,6 +13,10 @@
   },
   "devDependencies": {
     "@types/react": "~19.3.0",
+    "eslint": "^9.0.0",
+    "eslint-config-expo": "~58.0.4",
+    "eslint-config-prettier": "^10.2.0",
+    "prettier": "^3.10.2",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -21,7 +25,10 @@
     "ios": "expo start --ios",
     "web": "expo start --web",
     "test": "jest",
-    "dev": "echo \"EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):4000\" > .env && expo start -c"
+    "dev": "echo \"EXPO_PUBLIC_API_URL=http://$(ipconfig getifaddr en0):4000\" > .env && expo start -c",
+    "lint": "expo lint",
+    "format": "prettier --write App.tsx src test",
+    "format:check": "prettier --check App.tsx src test"
   },
   "private": true,
   "jest": {
