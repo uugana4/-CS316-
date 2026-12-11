@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
-import { me, User } from './src/api/auth';
+import { logout, me, User } from './src/api/auth';
 import { AppErrorBoundary } from './src/AppErrorBoundary';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
@@ -64,11 +64,12 @@ export default function App() {
   }
 
   const handleLogout = useCallback(async () => {
+    if (token) await logout(API_URL, token); // сервер дээр хүчингүй болгоно (US-17); амжилтгүй ч локалаар гарна
     await clearToken().catch(() => undefined);
     setToken(null);
     setUser(null);
     setPhase('login');
-  }, []);
+  }, [token]);
 
   // Аль ч дэлгэц дээр 401 ирвэл (токены хугацаа дууссан) дахин нэвтрүүлнэ
   const handleUnauthorized = useCallback(async () => {
