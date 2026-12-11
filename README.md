@@ -104,3 +104,22 @@ npm run dev                            # Mac-ийн IP-г .env-д бичээд E
 - Лабын тайлангууд: [docs/labs](docs/labs/README.md)
 - Product Backlog: [docs/backlog.md](docs/backlog.md)
 - Definition of Done: [docs/definition-of-done.md](docs/definition-of-done.md)
+
+## CI ба branch protection (Лаб 8)
+
+PR болон `main` руу push хийх бүрт [GitHub Actions](.github/workflows/ci.yml) автоматаар ажиллана:
+
+| Шалгалт | Агуулга |
+|---|---|
+| API | Postgres 17 дээр migrate → lint → format → typecheck → тест + coverage |
+| Апп | lint → format → `tsc` → тест |
+| Audit | `npm audit --omit=dev --audit-level=high` (API, апп) |
+
+Аль нэг нь унавал GitHub Secrets-д хадгалсан хаяг руу и-мэйл илгээнэ. `main` нь хамгаалагдсан: гурван шалгалт ногоон болохоос нааш админ ч merge хийж чадахгүй. Тиймээс бүх өөрчлөлт PR-аар орно:
+
+```bash
+git checkout -b feature/...      # ажил
+git push -u origin feature/...
+gh pr create --base main
+gh pr checks --watch && gh pr merge --squash --delete-branch
+```
