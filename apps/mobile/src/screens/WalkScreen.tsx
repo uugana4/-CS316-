@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { Pedometer } from 'expo-sensors';
 import { finishSession, startSession } from '../api/steps';
-import { describeFinish } from '../walk';
+import { describeFinish, finalSteps } from '../walk';
 
 type Phase = 'ready' | 'busy' | 'walking' | 'done';
 
@@ -21,6 +21,7 @@ export function WalkScreen({ apiUrl, token, onBack, onUnauthorized }: Props) {
   const [message, setMessage] = useState<string | null>(null);
   const [result, setResult] = useState('');
   const sub = useRef<{ remove: () => void } | null>(null);
+  const startedAt = useRef<Date | null>(null); // утасны цагаар — алхам тоологчийн бүртгэлтэй ижил цаг
 
   // Дэлгэцээс гарахад тоолуурыг зогсооно
   useEffect(() => () => sub.current?.remove(), []);
@@ -49,6 +50,7 @@ export function WalkScreen({ apiUrl, token, onBack, onUnauthorized }: Props) {
     }
     setSessionId(r.data.id);
     setSteps(0);
+    startedAt.current = new Date();
     sub.current = Pedometer.watchStepCount((e) => setSteps(e.steps));
     setPhase('walking');
   }
@@ -58,7 +60,10 @@ export function WalkScreen({ apiUrl, token, onBack, onUnauthorized }: Props) {
     sub.current?.remove(); // тоолуурыг зогсооно; илгээж чадаагүй бол алхмын тоо хадгалагдсаар
     sub.current = null;
     setPhase('busy');
-    const r = await finishSession(apiUrl, token, sessionId, steps);
+    // iOS: дэлгэц түгжигдсэн хооронд алхсан алхмыг системийн бүртгэлээс нөхнө (#33)
+    const total = await finalSteps(Platform.OS, steps, startedAt.current ?? new Date(), new Date(), Pedometer);
+    setSteps(total);
+    const r = await finishSession(apiUrl, token, sessionId, total);
     if (!r.ok) {
       if (r.unauthorized) return onUnauthorized();
       setMessage(r.message);
