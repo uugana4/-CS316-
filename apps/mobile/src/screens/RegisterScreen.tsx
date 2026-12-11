@@ -5,9 +5,10 @@ import { register, User } from '../api/auth';
 interface Props {
   apiUrl: string;
   onRegistered: (user: User) => void;
+  onGoLogin: () => void;
 }
 
-export function RegisterScreen({ apiUrl, onRegistered }: Props) {
+export function RegisterScreen({ apiUrl, onRegistered, onGoLogin }: Props) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
@@ -46,6 +47,9 @@ export function RegisterScreen({ apiUrl, onRegistered }: Props) {
       <Pressable style={[styles.button, loading && styles.disabled]} onPress={submit} disabled={loading}>
         {loading ? <ActivityIndicator color="#fff" /> : <Text style={styles.buttonText}>Бүртгүүлэх</Text>}
       </Pressable>
+      <Pressable onPress={onGoLogin}>
+        <Text style={styles.link}>Бүртгэлтэй юу? Нэвтрэх</Text>
+      </Pressable>
     </View>
   );
 }
@@ -58,4 +62,5 @@ const styles = StyleSheet.create({
   button: { backgroundColor: '#16a34a', borderRadius: 8, padding: 14, alignItems: 'center' },
   disabled: { opacity: 0.6 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '600' },
+  link: { color: '#2563eb', textAlign: 'center', marginTop: 4 },
 });

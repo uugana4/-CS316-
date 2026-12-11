@@ -50,3 +50,66 @@ describe('register (апп)', () => {
     });
   });
 });
+
+import { login, me } from '../src/api/auth';
+
+describe('login (апп)', () => {
+  const creds = { email: 'bat@uram.mn', password: 'Uram1234!' };
+  const user = { id: 2, email: 'bat@uram.mn', displayName: 'Бат', role: 'USER' };
+
+  it('/auth/login руу JSON POST', async () => {
+    const spy = jest.fn(fakeFetch(200, { token: 't', user }));
+    await login('http://x', creds, { fetchFn: spy as unknown as typeof fetch });
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://x/auth/login');
+    expect(init.method).toBe('POST');
+    expect(JSON.parse(init.body as string)).toEqual(creds);
+  });
+
+  it('200 → токен, хэрэглэгч', async () => {
+    expect(await login('http://x', creds, { fetchFn: fakeFetch(200, { token: 't', user }) })).toEqual({
+      ok: true,
+      token: 't',
+      user,
+    });
+  });
+
+  it('401 → серверийн мессеж', async () => {
+    const r = await login('http://x', creds, {
+      fetchFn: fakeFetch(401, { error: 'invalid_credentials', message: 'И-мэйл эсвэл нууц үг буруу' }),
+    });
+    expect(r).toEqual({ ok: false, message: 'И-мэйл эсвэл нууц үг буруу' });
+  });
+});
+
+describe('me (апп) — хадгалсан токеныг шалгах', () => {
+  const user = { id: 2, email: 'bat@uram.mn', displayName: 'Бат', role: 'USER' };
+
+  it('Authorization толгойтой GET /auth/me', async () => {
+    const spy = jest.fn(fakeFetch(200, user));
+    await me('http://x', 'tok', { fetchFn: spy as unknown as typeof fetch });
+    const [url, init] = spy.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://x/auth/me');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer tok');
+  });
+
+  it('200 → хэрэглэгч', async () => {
+    expect(await me('http://x', 'tok', { fetchFn: fakeFetch(200, user) })).toEqual({ ok: true, user });
+  });
+
+  it('401 → unauthorized: true (токеныг устгах ёстой)', async () => {
+    const r = await me('http://x', 'tok', { fetchFn: fakeFetch(401, { message: 'Нэвтэрнэ үү' }) });
+    expect(r).toEqual({ ok: false, unauthorized: true, message: 'Нэвтэрнэ үү' });
+  });
+
+  it('сүлжээгүй → unauthorized: false (токеныг устгахгүй)', async () => {
+    const failing = (async () => {
+      throw new TypeError('Network request failed');
+    }) as unknown as typeof fetch;
+    expect(await me('http://x', 'tok', { fetchFn: failing })).toEqual({
+      ok: false,
+      unauthorized: false,
+      message: 'Сервертэй холбогдож чадсангүй',
+    });
+  });
+});
