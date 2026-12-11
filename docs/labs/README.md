@@ -11,3 +11,4 @@ CS316 Програм хангамж хөгжүүлэлтийн процесс ·
 | 3 | User Story-г үнэлэх ба эхний Sprint төлөвлөх | [lab3](lab3/README.md) |
 | 4 | Definition of Done ба нэгжийн тестлэл (TDD) | [lab4](lab4/README.md) |
 | 5 | Үндсэн функц хөгжүүлэлт: US-01 Бүртгүүлэх (PR, review) | [lab5](lab5/README.md) |
+| 6 | Код хянах: coding convention, ESLint/Prettier, PR, code review (US-02 Нэвтрэх) | [lab6](lab6/README.md) |
