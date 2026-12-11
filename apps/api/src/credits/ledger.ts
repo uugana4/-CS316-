@@ -36,3 +36,16 @@ export async function getBalance(db: Db, userId: number): Promise<number> {
 export async function loadEconomy(db: Db): Promise<Economy> {
   return economyFromRows(await db.economySetting.findMany());
 }
+
+// Хэрэглэгч тус бүрийн түгжээтэй транзакц: нэг хэрэглэгчийн кредитийн үйлдлүүд ээлжлэн явна,
+// тиймээс зэрэг ирсэн хүсэлтүүд өдрийн хязгаарыг давж чадахгүй.
+export async function withUserLock<T>(
+  prisma: PrismaClient,
+  userId: number,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return prisma.$transaction(async (tx) => {
+    await tx.$executeRaw`SELECT pg_advisory_xact_lock(${userId}::bigint)`;
+    return fn(tx);
+  });
+}

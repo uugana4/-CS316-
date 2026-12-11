@@ -4,10 +4,12 @@ import { loginHandler } from './auth/login';
 import { registerHandler } from './auth/register';
 import { meHandler, requireAuth } from './auth/session';
 import { getHealth } from './health';
+import { stepRoutes } from './steps/routes';
 
 export interface AppDeps {
   prisma?: PrismaClient;
   jwtSecret?: string;
+  now?: () => Date; // тестэд хуурамч цаг тарих
 }
 
 export function createApp(deps: AppDeps = {}) {
@@ -22,6 +24,7 @@ export function createApp(deps: AppDeps = {}) {
   if (deps.prisma && deps.jwtSecret) {
     app.post('/auth/login', loginHandler(deps.prisma, deps.jwtSecret));
     app.get('/auth/me', requireAuth(deps.jwtSecret), meHandler(deps.prisma));
+    app.use('/steps', stepRoutes(deps.prisma, deps.jwtSecret, deps.now ?? (() => new Date())));
   }
   app.use((_req, res) => {
     res.status(404).json({ error: 'not_found', message: 'Хуудас олдсонгүй' });
