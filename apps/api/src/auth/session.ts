@@ -19,12 +19,13 @@ export function requireAuth(secret: string, prisma: PrismaClient) {
       res.status(401).json(UNAUTHORIZED);
       return;
     }
-    const user = await prisma.user.findUnique({ where: { id: userId }, select: { tokenVersion: true } });
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { tokenVersion: true, role: true } });
     if (!user || user.tokenVersion !== payload.tv) {
       res.status(401).json(UNAUTHORIZED);
       return;
     }
     res.locals.userId = userId;
+    res.locals.role = user.role; // эрхийн хяналтад DB-ийн одоогийн дүр (Лаб 10)
     next();
   };
 }
