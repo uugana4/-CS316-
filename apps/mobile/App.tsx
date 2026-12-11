@@ -5,30 +5,33 @@ import { me, User } from './src/api/auth';
 import { HomeScreen } from './src/screens/HomeScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { RegisterScreen } from './src/screens/RegisterScreen';
+import { WalkScreen } from './src/screens/WalkScreen';
 import { clearToken, loadToken, saveToken } from './src/session';
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:4000';
 
-type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home';
+type Phase = 'loading' | 'login' | 'register' | 'offline' | 'home' | 'walk';
 
 export default function App() {
   const [phase, setPhase] = useState<Phase>('loading');
   const [user, setUser] = useState<User | null>(null);
+  const [token, setToken] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [lastEmail, setLastEmail] = useState('');
 
   // Апп нээгдэхэд хадгалсан токеныг шалгана
   const bootstrap = useCallback(async () => {
     setPhase('loading');
-    let token: string | null = null;
+    let saved: string | null = null;
     try {
-      token = await loadToken();
+      saved = await loadToken();
     } catch {
-      token = null; // агуулах уншиж чадахгүй бол дахин нэвтрүүлнэ (гацахгүй)
+      saved = null; // агуулах уншиж чадахгүй бол дахин нэвтрүүлнэ (гацахгүй)
     }
-    if (!token) return setPhase('login');
-    const r = await me(API_URL, token);
+    if (!saved) return setPhase('login');
+    const r = await me(API_URL, saved);
     if (r.ok) {
+      setToken(saved);
       setUser(r.user);
       return setPhase('home');
     }
@@ -43,18 +46,29 @@ export default function App() {
     bootstrap();
   }, [bootstrap]);
 
-  async function handleLoggedIn(token: string, u: User) {
-    await saveToken(token).catch(() => undefined); // хадгалж чадаагүй ч энэ удаагийн сесс үргэлжилнэ
+  async function handleLoggedIn(t: string, u: User) {
+    await saveToken(t).catch(() => undefined); // хадгалж чадаагүй ч энэ удаагийн сесс үргэлжилнэ
+    setToken(t);
     setUser(u);
     setNotice(null);
     setPhase('home');
   }
 
-  async function handleLogout() {
-    await clearToken();
+  const handleLogout = useCallback(async () => {
+    await clearToken().catch(() => undefined);
+    setToken(null);
     setUser(null);
     setPhase('login');
-  }
+  }, []);
+
+  // Аль ч дэлгэц дээр 401 ирвэл (токены хугацаа дууссан) дахин нэвтрүүлнэ
+  const handleUnauthorized = useCallback(async () => {
+    await clearToken().catch(() => undefined);
+    setToken(null);
+    setUser(null);
+    setNotice('Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.');
+    setPhase('login');
+  }, []);
 
   function handleRegistered(u: User) {
     setLastEmail(u.email);
@@ -88,7 +102,24 @@ export default function App() {
         {phase === 'register' && (
           <RegisterScreen apiUrl={API_URL} onRegistered={handleRegistered} onGoLogin={() => setPhase('login')} />
         )}
-        {phase === 'home' && user && <HomeScreen user={user} onLogout={handleLogout} />}
+        {phase === 'home' && user && token && (
+          <HomeScreen
+            user={user}
+            apiUrl={API_URL}
+            token={token}
+            onLogout={handleLogout}
+            onWalk={() => setPhase('walk')}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
+        {phase === 'walk' && token && (
+          <WalkScreen
+            apiUrl={API_URL}
+            token={token}
+            onBack={() => setPhase('home')}
+            onUnauthorized={handleUnauthorized}
+          />
+        )}
       </View>
       <StatusBar style="auto" />
     </KeyboardAvoidingView>
