@@ -1,5 +1,7 @@
 import type { Request, Response } from 'express';
+import { z } from 'zod';
 import type { PrismaClient } from '../generated/prisma/client';
+import { parseBody } from '../validation';
 import { hashPassword } from './password';
 import { PUBLIC_USER } from './session';
 
@@ -7,38 +9,37 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
 const MAX_NAME = 50;
 
-export interface RegisterInput {
-  email: string;
-  password: string;
-  displayName: string;
-}
+const EMAIL_MSG = 'И-мэйл хаяг буруу байна';
+const PASSWORD_MSG = 'Нууц үг дор хаяж 8 тэмдэгт байх ёстой';
+const NAME_MSG = 'Нэрээ оруулна уу';
+
+// И-мэйлийг жижиг үсгээр, зайгүй хадгална. Талбаруудын дараалал = алдааны мессежийн дараалал.
+export const registerSchema = z.object({
+  email: z.string({ error: EMAIL_MSG }).trim().toLowerCase().regex(EMAIL_RE, EMAIL_MSG),
+  password: z.string({ error: PASSWORD_MSG }).min(MIN_PASSWORD, PASSWORD_MSG),
+  displayName: z
+    .string({ error: NAME_MSG })
+    .trim()
+    .min(1, NAME_MSG)
+    .max(MAX_NAME, 'Нэр 50 тэмдэгтээс урт байж болохгүй'),
+});
+
+export type RegisterInput = z.output<typeof registerSchema>;
 
 type Validation = { ok: true; value: RegisterInput } | { ok: false; message: string };
 
-// Оролтыг шалгаж цэвэрлэнэ. И-мэйлийг жижиг үсгээр, зайгүй хадгална.
 export function validateRegister(body: unknown): Validation {
-  const b = (body ?? {}) as Record<string, unknown>;
-  const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
-  const password = typeof b.password === 'string' ? b.password : '';
-  const displayName = typeof b.displayName === 'string' ? b.displayName.trim() : '';
-  if (!EMAIL_RE.test(email)) return { ok: false, message: 'И-мэйл хаяг буруу байна' };
-  if (password.length < MIN_PASSWORD) return { ok: false, message: 'Нууц үг дор хаяж 8 тэмдэгт байх ёстой' };
-  if (!displayName) return { ok: false, message: 'Нэрээ оруулна уу' };
-  if (displayName.length > MAX_NAME) return { ok: false, message: 'Нэр 50 тэмдэгтээс урт байж болохгүй' };
-  return { ok: true, value: { email, password, displayName } };
+  const r = registerSchema.safeParse(body ?? {});
+  return r.success ? { ok: true, value: r.data } : { ok: false, message: r.error.issues[0].message };
 }
 
 export function registerHandler(prisma: PrismaClient) {
   return async (req: Request, res: Response): Promise<void> => {
-    const v = validateRegister(req.body);
-    if (!v.ok) {
-      res.status(400).json({ error: 'validation_error', message: v.message });
-      return;
-    }
+    const input = parseBody(registerSchema, req.body);
     try {
       // Эхлээд хайхгүй, шууд үүсгэнэ: зэрэг ирсэн хүсэлтийг DB-ийн @unique барина.
       const user = await prisma.user.create({
-        data: { email: v.value.email, passwordHash: hashPassword(v.value.password), displayName: v.value.displayName },
+        data: { email: input.email, passwordHash: hashPassword(input.password), displayName: input.displayName },
         select: PUBLIC_USER,
       });
       res.status(201).json(user);

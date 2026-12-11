@@ -1,3 +1,5 @@
+import { z } from 'zod';
+import { parseBody } from '../validation';
 import { Router } from 'express';
 import type { PrismaClient } from '../generated/prisma/client';
 import { requireAuth } from '../auth/session';
@@ -12,6 +14,11 @@ const REJECT_MESSAGE = {
 type Result = { status: number; body: unknown };
 
 // Алхалтын сесс (US-03). Сессийн хугацааг сервер өөрөө хэмжинэ — апп зөвхөн алхмын тоо илгээнэ.
+const STEPS_MSG = 'Алхмын тоо сөрөг бус бүхэл тоо байх ёстой';
+const finishSchema = z.object({
+  steps: z.number({ error: STEPS_MSG }).int(STEPS_MSG).min(0, STEPS_MSG),
+});
+
 export function stepRoutes(prisma: PrismaClient, secret: string, now: () => Date): Router {
   const router = Router();
   router.use(requireAuth(secret));
@@ -33,11 +40,7 @@ export function stepRoutes(prisma: PrismaClient, secret: string, now: () => Date
   router.post('/sessions/:id/finish', async (req, res) => {
     const userId: number = res.locals.userId;
     const id = Number(req.params.id);
-    const steps: unknown = (req.body ?? {}).steps;
-    if (typeof steps !== 'number' || !Number.isInteger(steps) || steps < 0) {
-      res.status(400).json({ error: 'validation_error', message: 'Алхмын тоо сөрөг бус бүхэл тоо байх ёстой' });
-      return;
-    }
+    const { steps } = parseBody(finishSchema, req.body);
 
     const result = await withUserLock(prisma, userId, async (tx): Promise<Result> => {
       const session = Number.isInteger(id) ? await tx.stepSession.findFirst({ where: { id, userId } }) : null;

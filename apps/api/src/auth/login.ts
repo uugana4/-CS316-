@@ -2,6 +2,14 @@ import type { Request, Response } from 'express';
 import type { PrismaClient } from '../generated/prisma/client';
 import { hashPassword, verifyPassword } from './password';
 import { signToken } from './token';
+import { z } from 'zod';
+import { parseBody } from '../validation';
+
+const LOGIN_MSG = 'И-мэйл, нууц үгээ оруулна уу';
+const loginSchema = z.object({
+  email: z.string({ error: LOGIN_MSG }).trim().toLowerCase().min(1, LOGIN_MSG),
+  password: z.string({ error: LOGIN_MSG }).min(1, LOGIN_MSG),
+});
 
 const BAD_CREDENTIALS = { error: 'invalid_credentials', message: 'И-мэйл эсвэл нууц үг буруу' };
 // Бүртгэлгүй и-мэйлд ч hash шалгаж, хариуны хугацааг ижил байлгана (и-мэйл таах боломжгүй).
@@ -9,13 +17,7 @@ const DUMMY_HASH = hashPassword('timing-equalizer');
 
 export function loginHandler(prisma: PrismaClient, secret: string) {
   return async (req: Request, res: Response): Promise<void> => {
-    const b = (req.body ?? {}) as Record<string, unknown>;
-    const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
-    const password = typeof b.password === 'string' ? b.password : '';
-    if (!email || !password) {
-      res.status(400).json({ error: 'validation_error', message: 'И-мэйл, нууц үгээ оруулна уу' });
-      return;
-    }
+    const { email, password } = parseBody(loginSchema, req.body);
 
     const user = await prisma.user.findUnique({
       where: { email },
