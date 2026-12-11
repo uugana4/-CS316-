@@ -9,7 +9,7 @@ const LOGIN_HISTORY_LIMIT = 20; // US-16: сүүлийн 20 оролдлого
 
 export function meRoutes(prisma: PrismaClient, secret: string, now: () => Date) {
   const router = Router();
-  router.use(requireAuth(secret));
+  router.use(requireAuth(secret, prisma));
 
   // Нүүр дэлгэцийн үлдэгдэл ба өнөөдрийн хязгаар (US-04)
   router.get('/credits', async (_req, res) => {

@@ -65,6 +65,7 @@ model User {
   passwordHash       String              @map("password_hash")
   displayName        String              @map("display_name")
   role               Role                @default(USER)
+  tokenVersion       Int                 @default(0) @map("token_version") // US-17: гарахад нэмэгдэж хуучин токенууд хүчингүй болно
   createdAt          DateTime            @default(now()) @map("created_at")
   club               Club?
   store              Store?
