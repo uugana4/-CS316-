@@ -4,6 +4,7 @@ import { hashPassword } from './password';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const MIN_PASSWORD = 8;
+const MAX_NAME = 50;
 
 export interface RegisterInput {
   email: string;
@@ -22,6 +23,7 @@ export function validateRegister(body: unknown): Validation {
   if (!EMAIL_RE.test(email)) return { ok: false, message: 'И-мэйл хаяг буруу байна' };
   if (password.length < MIN_PASSWORD) return { ok: false, message: 'Нууц үг дор хаяж 8 тэмдэгт байх ёстой' };
   if (!displayName) return { ok: false, message: 'Нэрээ оруулна уу' };
+  if (displayName.length > MAX_NAME) return { ok: false, message: 'Нэр 50 тэмдэгтээс урт байж болохгүй' };
   return { ok: true, value: { email, password, displayName } };
 }
 

@@ -53,6 +53,7 @@ describe('POST /auth/register (US-01)', () => {
     ['буруу и-мэйл', { ...valid, email: 'bat-uram.mn' }],
     ['7 тэмдэгт нууц үг', { ...valid, password: 'Uram12!' }],
     ['хоосон нэр', { ...valid, displayName: '   ' }],
+    ['51 тэмдэгт нэр', { ...valid, displayName: 'а'.repeat(51) }],
     ['body байхгүй', undefined],
   ])('%s → 400', async (_name, body) => {
     const res = await post(body);
