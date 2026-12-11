@@ -4,6 +4,7 @@ const OUTCOMES: Record<string, string> = {
   WRONG_PASSWORD: '✗ Буруу нууц үг',
   UNKNOWN_EMAIL: '✗ Бүртгэлгүй и-мэйл',
   NOT_APPROVED: '✗ Зөвшөөрөгдөөгүй',
+  RATE_LIMITED: '⛔ Түр хаагдсан (олон буруу оролдлого)',
 };
 
 export function outcomeLabel(code: string): string {

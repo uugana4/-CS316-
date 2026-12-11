@@ -82,7 +82,7 @@ describe('GET /me/logins — нэвтрэх түүх (US-16)', () => {
         userId: u.id,
         email: u.email,
         outcome: 'WRONG_PASSWORD' as const,
-        createdAt: new Date(T0.getTime() - (i + 1) * 60_000),
+        createdAt: new Date(T0.getTime() - (i + 16) * 60_000), // US-18-ийн 15 минутын цонхноос гадна
       })),
     });
     const { body } = await login('bat@uram.mn', PW);
