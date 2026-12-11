@@ -10,3 +10,4 @@ CS316 Програм хангамж хөгжүүлэлтийн процесс ·
 | 2 | Хэрэглэгчийн хэрэгцээг ойлгох ба User Story бичих | [lab2](lab2/README.md) |
 | 3 | User Story-г үнэлэх ба эхний Sprint төлөвлөх | [lab3](lab3/README.md) |
 | 4 | Definition of Done ба нэгжийн тестлэл (TDD) | [lab4](lab4/README.md) |
+| 5 | Үндсэн функц хөгжүүлэлт: US-01 Бүртгүүлэх (PR, review) | [lab5](lab5/README.md) |
